@@ -20,7 +20,7 @@ import { TutorCard } from '../components/common/TutorCard';
 
 export const HomePage: React.FC = () => {
   const navigate = useNavigate();
-  const { student, tutors, sessions, unreadNotificationsCount } = useApp();
+  const { student, tutors, tutorsLoading, sessions, unreadNotificationsCount } = useApp();
   const { profile } = useAuth();
   const displayFirstName = profile?.prenom || student.firstName;
   const [query, setQuery] = useState('');
@@ -233,11 +233,33 @@ export const HomePage: React.FC = () => {
           </button>
         </div>
 
-        <div className="space-y-3.5">
-          {recommendedTutors.map((tutor) => (
-            <TutorCard key={tutor.id} tutor={tutor} />
-          ))}
-        </div>
+        {tutorsLoading ? (
+          <div className="bg-white rounded-[24px] p-6 border border-[#ECEAE4] text-center text-[13.5px] text-[#6B7280]">
+            Chargement des tuteurs validés...
+          </div>
+        ) : recommendedTutors.length > 0 ? (
+          <div className="space-y-3.5">
+            {recommendedTutors.map((tutor) => (
+              <TutorCard key={tutor.id} tutor={tutor} />
+            ))}
+          </div>
+        ) : (
+          <div className="bg-white rounded-[24px] p-6 border border-[#ECEAE4] text-center space-y-2.5">
+            <p className="text-[15px] font-bold text-[#111827]">
+              Aucun tuteur validé pour le moment
+            </p>
+            <p className="text-[13px] text-[#6B7280]">
+              Les étudiants de 2e et 3e année validés par un administrateur apparaîtront ici.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/espace-tuteur')}
+              className="mt-1 px-4 py-2 rounded-full bg-[#2563EB] text-white text-[13px] font-bold cursor-pointer"
+            >
+              Ouvrir l&apos;espace tuteur
+            </button>
+          </div>
+        )}
       </section>
     </div>
   );

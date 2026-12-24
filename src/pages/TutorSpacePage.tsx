@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
-  Calendar,
-  Check,
+  CheckCircle2,
   Clock,
   MapPin,
   Plus,
@@ -12,41 +12,185 @@ import {
   Video,
   X,
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
 import type { SessionMode } from '../types';
+import {
+  createTutorSlot,
+  deleteRejectedApplication,
+  deleteTutorSlot,
+  fetchMyApplication,
+  fetchMyTutorSlots,
+  fetchMyValidatedSubjects,
+  fetchSubjects,
+  formatSlotDay,
+  formatSlotTime,
+  submitTutorApplication,
+  type DbSubject,
+  type DbTutorApplication,
+  type DbTutorSlot,
+} from '../lib/tutorsApi';
+
+function defaultTomorrowDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
 
 export const TutorSpacePage: React.FC = () => {
   const navigate = useNavigate();
-  const {
-    tutorRequests,
-    respondToTutorRequest,
-    myTutorSlots,
-    addMyTutorSlot,
-    removeMyTutorSlot,
-  } = useApp();
+  const { profile, user, refreshProfile } = useAuth();
+  const { showToast, refreshTutors } = useApp();
 
-  const [tab, setTab] = useState<'requests' | 'slots'>('requests');
+  const [loading, setLoading] = useState(true);
+  const [subjects, setSubjects] = useState<DbSubject[]>([]);
+  const [validatedSubjects, setValidatedSubjects] = useState<DbSubject[]>([]);
+  const [application, setApplication] = useState<DbTutorApplication | null>(null);
+  const [slots, setSlots] = useState<DbTutorSlot[]>([]);
+
+  // Application form state
+  const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
+  const [bio, setBio] = useState('');
+  const [campusRoom, setCampusRoom] = useState('Bâtiment B · Salle 204');
+  const [appError, setAppError] = useState<string | null>(null);
+  const [submittingApp, setSubmittingApp] = useState(false);
+
+  // Add slot modal state
   const [showAddModal, setShowAddModal] = useState(false);
+  const [slotSubjectId, setSlotSubjectId] = useState('');
+  const [slotDate, setSlotDate] = useState(defaultTomorrowDate);
+  const [slotStart, setSlotStart] = useState('14:00');
+  const [slotEnd, setSlotEnd] = useState('15:00');
+  const [slotMode, setSlotMode] = useState<SessionMode>('campus');
+  const [slotLocation, setSlotLocation] = useState('Bâtiment B · Salle 204');
+  const [slotError, setSlotError] = useState<string | null>(null);
+  const [savingSlot, setSavingSlot] = useState(false);
 
-  const [dayLabel, setDayLabel] = useState('Mardi 20 janvier');
-  const [timeRange, setTimeRange] = useState('14h00 – 15h00');
-  const [subject, setSubject] = useState('Analyse');
-  const [mode, setMode] = useState<SessionMode>('campus');
-  const [location, setLocation] = useState('Bâtiment B · Salle 204');
+  const loadData = useCallback(async () => {
+    if (!user) return;
+    setLoading(true);
+    const [subjs, myApp] = await Promise.all([
+      fetchSubjects(),
+      fetchMyApplication(user.id),
+    ]);
+    setSubjects(subjs);
+    setApplication(myApp);
 
-  const pendingCount = tutorRequests.filter((r) => r.status === 'pending').length;
+    if (profile?.tuteur_valide) {
+      const [mySlots, myValSubjs] = await Promise.all([
+        fetchMyTutorSlots(user.id),
+        fetchMyValidatedSubjects(user.id),
+      ]);
+      setSlots(mySlots);
+      setValidatedSubjects(myValSubjs);
+      if (myValSubjs.length > 0 && !myValSubjs.some((s) => s.id === slotSubjectId)) {
+        setSlotSubjectId(myValSubjs[0].id);
+      }
+    }
+    setLoading(false);
+  }, [user, profile?.tuteur_valide, slotSubjectId]);
 
-  const handleAddSlot = (e: React.FormEvent) => {
-    e.preventDefault();
-    addMyTutorSlot({
-      dayLabel: dayLabel.trim() || 'Mardi 20 janvier',
-      timeRange: timeRange.trim() || '14h00 – 15h00',
-      subject: subject.trim() || 'Analyse',
-      mode,
-      location: mode === 'visio' ? 'Lien visio' : location.trim() || 'Campus',
-    });
-    setShowAddModal(false);
+  useEffect(() => {
+    void loadData();
+  }, [loadData]);
+
+  const toggleSubject = (id: string) => {
+    setSelectedSubjectIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
   };
+
+  const handleSubmitApplication = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setAppError(null);
+    if (selectedSubjectIds.length === 0) {
+      setAppError('Sélectionne au moins une matière.');
+      return;
+    }
+
+    setSubmittingApp(true);
+    const res = await submitTutorApplication({
+      userId: user.id,
+      bio,
+      campusRoom,
+      subjectIds: selectedSubjectIds,
+    });
+    setSubmittingApp(false);
+
+    if (res.error) {
+      setAppError(res.error);
+      return;
+    }
+
+    showToast('Demande envoyée ! En attente de validation.');
+    await loadData();
+  };
+
+  const handleResetRejected = async () => {
+    if (!application) return;
+    const res = await deleteRejectedApplication(application.id);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    setApplication(null);
+  };
+
+  const handleAddSlot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user) return;
+    setSlotError(null);
+
+    const startsAt = new Date(`${slotDate}T${slotStart}:00`);
+    const endsAt = new Date(`${slotDate}T${slotEnd}:00`);
+
+    if (Number.isNaN(startsAt.getTime()) || Number.isNaN(endsAt.getTime())) {
+      setSlotError('Date ou horaire invalide.');
+      return;
+    }
+    if (endsAt <= startsAt) {
+      setSlotError("L'heure de fin doit être après l'heure de début.");
+      return;
+    }
+    if (!slotSubjectId) {
+      setSlotError('Choisis une matière.');
+      return;
+    }
+
+    setSavingSlot(true);
+    const res = await createTutorSlot({
+      tutorId: user.id,
+      subjectId: slotSubjectId,
+      startsAt: startsAt.toISOString(),
+      endsAt: endsAt.toISOString(),
+      mode: slotMode,
+      location: slotLocation,
+    });
+    setSavingSlot(false);
+
+    if (res.error) {
+      setSlotError(res.error);
+      return;
+    }
+
+    showToast('Créneau ajouté à tes disponibilités');
+    setShowAddModal(false);
+    await Promise.all([loadData(), refreshTutors()]);
+  };
+
+  const handleDeleteSlot = async (slotId: string) => {
+    const res = await deleteTutorSlot(slotId);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    showToast('Créneau supprimé');
+    await Promise.all([loadData(), refreshTutors()]);
+  };
+
+  const isEligibleYear = profile?.annee === 2 || profile?.annee === 3;
+  const isVerifiedTutor = Boolean(profile?.tuteur_valide);
 
   return (
     <div className="px-5 pt-5 pb-8 space-y-5">
@@ -62,168 +206,241 @@ export const TutorSpacePage: React.FC = () => {
         </button>
         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] text-[12px] font-bold">
           <ShieldCheck className="w-3.5 h-3.5" />
-          Mode tuteur
+          Espace tuteur
         </span>
       </header>
 
       {/* Banner */}
       <div className="rounded-[26px] bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] p-5 text-white shadow-[0_12px_26px_rgba(37,99,235,0.22)]">
-        <p className="text-[12px] font-bold uppercase tracking-wider text-white/80">
-          ESPACE TUTEUR · 2E & 3E ANNÉE
+        <p className="text-[11.5px] font-bold uppercase tracking-wider text-white/80">
+          ESPACE TUTEUR · 2E &amp; 3E ANNÉE
         </p>
-        <h1 className="text-[22px] font-extrabold mt-1">Gère tes créneaux d&apos;entraide</h1>
+        <h1 className="text-[22px] font-extrabold mt-1">
+          {isVerifiedTutor ? 'Gère tes créneaux disponibles' : 'Deviens tuteur PromoTutor'}
+        </h1>
         <p className="text-[13.5px] text-white/85 mt-1">
-          {pendingCount > 0
-            ? `${pendingCount} demande${pendingCount > 1 ? 's' : ''} d’étudiants en 1re année en attente.`
-            : 'Toutes tes demandes sont traitées.'}
+          {isVerifiedTutor
+            ? 'Tes créneaux libres sont visibles par les étudiants connectés.'
+            : 'Accompagne les étudiants de 1re année dans tes matières fortes.'}
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-2 p-1 rounded-full bg-[#EFECE6]/80">
+      {profile?.role === 'admin' && (
         <button
           type="button"
-          onClick={() => setTab('requests')}
-          className={`py-2.5 rounded-full text-[14px] font-bold transition-all cursor-pointer ${
-            tab === 'requests' ? 'bg-white text-[#2563EB] shadow-xs' : 'text-[#52525B]'
-          }`}
+          onClick={() => navigate('/admin')}
+          className="w-full py-3 px-4 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] text-[13.5px] font-bold flex items-center justify-between cursor-pointer"
         >
-          Demandes ({pendingCount})
+          <span>Ouvrir l&apos;administration (valider les tuteurs)</span>
+          <ShieldCheck className="w-4 h-4 shrink-0" />
         </button>
-        <button
-          type="button"
-          onClick={() => setTab('slots')}
-          className={`py-2.5 rounded-full text-[14px] font-bold transition-all cursor-pointer ${
-            tab === 'slots' ? 'bg-white text-[#2563EB] shadow-xs' : 'text-[#52525B]'
-          }`}
-        >
-          Mes créneaux ({myTutorSlots.length})
-        </button>
-      </div>
-
-      {/* Requests Tab */}
-      {tab === 'requests' && (
-        <div className="space-y-3.5">
-          {tutorRequests.map((req) => (
-            <article
-              key={req.id}
-              className="bg-white rounded-[24px] p-4 border border-[#ECEAE4] space-y-3"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] text-[#2563EB] font-extrabold text-[14px] flex items-center justify-center shrink-0">
-                    {req.studentInitials}
-                  </div>
-                  <div>
-                    <p className="text-[16px] font-extrabold text-[#111827]">{req.studentName}</p>
-                    <p className="text-[12.5px] text-[#6B7280]">
-                      {req.studentYear} · {req.subject}
-                    </p>
-                  </div>
-                </div>
-
-                {req.status === 'pending' && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[#D97706] text-[11.5px] font-bold">
-                    En attente
-                  </span>
-                )}
-                {req.status === 'accepted' && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488] text-[11.5px] font-bold">
-                    Acceptée
-                  </span>
-                )}
-                {req.status === 'declined' && (
-                  <span className="px-2.5 py-1 rounded-full bg-[#F3F4F6] text-[#6B7280] text-[11.5px] font-bold">
-                    Refusée
-                  </span>
-                )}
-              </div>
-
-              <div className="text-[13px] text-[#3F3F46] space-y-1.5">
-                <p className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-[#2563EB]" />
-                  {req.dateLabel} · {req.timeRange}
-                </p>
-                <p className="flex items-center gap-2">
-                  {req.mode === 'visio' ? (
-                    <Video className="w-4 h-4 text-[#2563EB]" />
-                  ) : (
-                    <MapPin className="w-4 h-4 text-[#2563EB]" />
-                  )}
-                  {req.location}
-                </p>
-              </div>
-
-              <p className="text-[13px] text-[#52525B] bg-[#F7F6F2] rounded-2xl p-3">
-                « {req.note} »
-              </p>
-
-              {req.status === 'pending' && (
-                <div className="grid grid-cols-2 gap-2.5 pt-1">
-                  <button
-                    type="button"
-                    onClick={() => respondToTutorRequest(req.id, 'declined')}
-                    className="py-2.5 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#3F3F46] text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <X className="w-4 h-4" />
-                    Refuser
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => respondToTutorRequest(req.id, 'accepted')}
-                    className="py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    <Check className="w-4 h-4" />
-                    Accepter
-                  </button>
-                </div>
-              )}
-            </article>
-          ))}
-        </div>
       )}
 
-      {/* Slots Tab */}
-      {tab === 'slots' && (
-        <div className="space-y-3.5">
+      {loading ? (
+        <div className="bg-white rounded-[24px] p-8 border border-[#ECEAE4] text-center text-[14px] text-[#6B7280]">
+          Chargement...
+        </div>
+      ) : isVerifiedTutor ? (
+        /* Verified tutor: manage slots */
+        <div className="space-y-4">
           <button
             type="button"
-            onClick={() => setShowAddModal(true)}
-            className="w-full py-3 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+            onClick={() => {
+              setSlotError(null);
+              setShowAddModal(true);
+            }}
+            className="w-full py-3.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            Proposer un nouveau créneau
+            Ajouter un créneau disponible
           </button>
 
-          {myTutorSlots.map((slot) => (
-            <div
-              key={slot.id}
-              className="bg-white rounded-[22px] p-4 border border-[#ECEAE4] flex items-center justify-between gap-3"
-            >
-              <div className="space-y-1">
-                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-bold">
-                  {slot.subject}
-                </span>
-                <p className="text-[15px] font-bold text-[#111827]">{slot.dayLabel}</p>
-                <div className="flex items-center gap-3 text-[12.5px] text-[#6B7280]">
-                  <span className="inline-flex items-center gap-1">
-                    <Clock className="w-3.5 h-3.5" />
-                    {slot.timeRange}
-                  </span>
-                  <span>· {slot.location}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => removeMyTutorSlot(slot.id)}
-                aria-label="Supprimer ce créneau"
-                className="w-9 h-9 rounded-full bg-[#FFF7ED] text-[#C2410C] flex items-center justify-center cursor-pointer shrink-0"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+          {slots.length === 0 ? (
+            <div className="bg-white rounded-[24px] p-7 border border-[#ECEAE4] text-center space-y-2">
+              <p className="text-[16px] font-bold text-[#111827]">Aucun créneau publié</p>
+              <p className="text-[13px] text-[#6B7280]">
+                Ajoute ton premier créneau pour apparaître avec tes disponibilités.
+              </p>
             </div>
-          ))}
+          ) : (
+            <div className="space-y-3">
+              {slots.map((slot) => (
+                <div
+                  key={slot.id}
+                  className="bg-white rounded-[22px] p-4 border border-[#ECEAE4] flex items-center justify-between gap-3"
+                >
+                  <div className="space-y-1 min-w-0">
+                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-bold">
+                      {slot.subject?.name ?? 'Matière'}
+                    </span>
+                    <p className="text-[15px] font-bold text-[#111827]">
+                      {formatSlotDay(slot.starts_at)}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#6B7280]">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5 text-[#2563EB]" />
+                        {formatSlotTime(slot.starts_at)} – {formatSlotTime(slot.ends_at)}
+                      </span>
+                      <span className="inline-flex items-center gap-1">
+                        {slot.mode === 'visio' ? (
+                          <Video className="w-3.5 h-3.5 text-[#2563EB]" />
+                        ) : (
+                          <MapPin className="w-3.5 h-3.5 text-[#2563EB]" />
+                        )}
+                        {slot.location}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSlot(slot.id)}
+                    aria-label="Supprimer ce créneau"
+                    className="w-9 h-9 rounded-full bg-[#FFF7ED] text-[#C2410C] flex items-center justify-center cursor-pointer shrink-0"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
+      ) : !isEligibleYear ? (
+        /* 1st year student */
+        <div className="bg-white rounded-[24px] p-6 border border-[#ECEAE4] space-y-3 text-center">
+          <p className="text-[17px] font-extrabold text-[#111827]">
+            Réservé aux 2e et 3e année
+          </p>
+          <p className="text-[13.5px] text-[#52525B] leading-relaxed">
+            Ton compte est actuellement en <strong>1re année</strong>. Le tutorat est ouvert aux
+            étudiants de 2e et 3e année après validation par un administrateur.
+          </p>
+          <p className="text-[12.5px] text-[#9CA3AF]">
+            En cas d&apos;erreur sur ton année d&apos;étude, contacte un administrateur.
+          </p>
+        </div>
+      ) : application?.status === 'pending' ? (
+        /* Application pending */
+        <div className="bg-white rounded-[24px] p-6 border border-[#ECEAE4] space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[#D97706] text-[12.5px] font-bold">
+            <Clock className="w-4 h-4" />
+            Demande en attente
+          </div>
+          <h2 className="text-[18px] font-extrabold text-[#111827]">
+            Ta candidature est en cours de vérification
+          </h2>
+          <p className="text-[13.5px] text-[#52525B] leading-relaxed">
+            Un administrateur va examiner ta demande. Dès qu&apos;elle sera validée, tu pourras
+            publier tes créneaux disponibles ici.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              void refreshProfile();
+              void loadData();
+            }}
+            className="px-4 py-2 rounded-full bg-[#F5F4F0] text-[#111827] text-[13px] font-semibold cursor-pointer"
+          >
+            Actualiser le statut
+          </button>
+        </div>
+      ) : application?.status === 'rejected' ? (
+        /* Application rejected */
+        <div className="bg-white rounded-[24px] p-6 border border-[#ECEAE4] space-y-3">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[12.5px] font-bold">
+            <AlertCircle className="w-4 h-4" />
+            Demande refusée
+          </div>
+          <p className="text-[14px] text-[#52525B]">
+            {application.rejection_reason
+              ? `Motif : ${application.rejection_reason}`
+              : 'Ta demande n’a pas pu être validée pour le moment.'}
+          </p>
+          <button
+            type="button"
+            onClick={handleResetRejected}
+            className="w-full py-3 rounded-full bg-[#2563EB] text-white text-[14px] font-bold cursor-pointer"
+          >
+            Soumettre une nouvelle demande
+          </button>
+        </div>
+      ) : (
+        /* Application form for 2nd/3rd year */
+        <form
+          onSubmit={handleSubmitApplication}
+          className="bg-white rounded-[24px] p-5 border border-[#ECEAE4] space-y-4"
+        >
+          <h2 className="text-[17px] font-extrabold text-[#111827]">
+            Demander à devenir tuteur
+          </h2>
+
+          {appError && (
+            <div className="p-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[13px] font-medium">
+              {appError}
+            </div>
+          )}
+
+          <div>
+            <p className="text-[12.5px] font-bold text-[#52525B] mb-2">
+              Choisis tes matières ({selectedSubjectIds.length} sélectionnée
+              {selectedSubjectIds.length > 1 ? 's' : ''})
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {subjects.map((subj) => {
+                const selected = selectedSubjectIds.includes(subj.id);
+                return (
+                  <button
+                    key={subj.id}
+                    type="button"
+                    onClick={() => toggleSubject(subj.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
+                      selected
+                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
+                        : 'bg-[#F7F6F2] border-[#ECEAE4] text-[#3F3F46]'
+                    }`}
+                  >
+                    {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                    {subj.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-[12.5px] font-bold text-[#52525B] mb-1.5">
+              Présentation courte
+            </label>
+            <textarea
+              rows={3}
+              required
+              value={bio}
+              onChange={(e) => setBio(e.target.value)}
+              placeholder="Ex : En 3e année, je peux aider sur les TD d'analyse et la préparation des partiels."
+              className="w-full rounded-2xl border border-[#ECEAE4] bg-[#F7F6F2] p-3 text-[13.5px] focus:outline-none focus:border-[#2563EB]"
+            />
+          </div>
+
+          <div>
+            <label className="block text-[12.5px] font-bold text-[#52525B] mb-1.5">
+              Salle habituelle sur le campus
+            </label>
+            <input
+              type="text"
+              value={campusRoom}
+              onChange={(e) => setCampusRoom(e.target.value)}
+              placeholder="Ex : Bâtiment B · Salle 204"
+              className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5 text-[14px] focus:outline-none focus:border-[#2563EB]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={submittingApp}
+            className="w-full py-3.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-[14.5px] font-bold cursor-pointer"
+          >
+            {submittingApp ? 'Envoi...' : 'Envoyer ma demande'}
+          </button>
+        </form>
       )}
 
       {/* Add slot modal */}
@@ -244,33 +461,59 @@ export const TutorSpacePage: React.FC = () => {
               </button>
             </div>
 
+            {slotError && (
+              <div className="p-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[13px] font-medium">
+                {slotError}
+              </div>
+            )}
+
             <div>
-              <label className="block text-[12px] font-bold text-[#52525B] mb-1">Matière</label>
+              <label className="block text-[12px] font-bold text-[#52525B] mb-1">
+                Matière (parmi tes matières validées)
+              </label>
+              <select
+                value={slotSubjectId}
+                onChange={(e) => setSlotSubjectId(e.target.value)}
+                className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5 text-[14px]"
+              >
+                {validatedSubjects.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[12px] font-bold text-[#52525B] mb-1">Date</label>
               <input
-                type="text"
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
+                type="date"
+                required
+                value={slotDate}
+                onChange={(e) => setSlotDate(e.target.value)}
                 className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5 text-[14px]"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
               <div>
-                <label className="block text-[12px] font-bold text-[#52525B] mb-1">Jour</label>
+                <label className="block text-[12px] font-bold text-[#52525B] mb-1">Début</label>
                 <input
-                  type="text"
-                  value={dayLabel}
-                  onChange={(e) => setDayLabel(e.target.value)}
-                  className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3 py-2.5 text-[13.5px]"
+                  type="time"
+                  required
+                  value={slotStart}
+                  onChange={(e) => setSlotStart(e.target.value)}
+                  className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5 text-[14px]"
                 />
               </div>
               <div>
-                <label className="block text-[12px] font-bold text-[#52525B] mb-1">Horaire</label>
+                <label className="block text-[12px] font-bold text-[#52525B] mb-1">Fin</label>
                 <input
-                  type="text"
-                  value={timeRange}
-                  onChange={(e) => setTimeRange(e.target.value)}
-                  className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3 py-2.5 text-[13.5px]"
+                  type="time"
+                  required
+                  value={slotEnd}
+                  onChange={(e) => setSlotEnd(e.target.value)}
+                  className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5 text-[14px]"
                 />
               </div>
             </div>
@@ -278,9 +521,9 @@ export const TutorSpacePage: React.FC = () => {
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
-                onClick={() => setMode('campus')}
+                onClick={() => setSlotMode('campus')}
                 className={`py-2 rounded-full text-[13px] font-semibold cursor-pointer ${
-                  mode === 'campus'
+                  slotMode === 'campus'
                     ? 'bg-[#2563EB] text-white'
                     : 'bg-[#F5F4F0] text-[#52525B]'
                 }`}
@@ -289,9 +532,9 @@ export const TutorSpacePage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setMode('visio')}
+                onClick={() => setSlotMode('visio')}
                 className={`py-2 rounded-full text-[13px] font-semibold cursor-pointer ${
-                  mode === 'visio'
+                  slotMode === 'visio'
                     ? 'bg-[#2563EB] text-white'
                     : 'bg-[#F5F4F0] text-[#52525B]'
                 }`}
@@ -300,13 +543,14 @@ export const TutorSpacePage: React.FC = () => {
               </button>
             </div>
 
-            {mode === 'campus' && (
+            {slotMode === 'campus' && (
               <div>
                 <label className="block text-[12px] font-bold text-[#52525B] mb-1">Salle</label>
                 <input
                   type="text"
-                  value={location}
-                  onChange={(e) => setLocation(e.target.value)}
+                  required
+                  value={slotLocation}
+                  onChange={(e) => setSlotLocation(e.target.value)}
                   className="w-full rounded-xl border border-[#ECEAE4] bg-[#F7F6F2] px-3.5 py-2.5 text-[14px]"
                 />
               </div>
@@ -314,9 +558,10 @@ export const TutorSpacePage: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-[#2563EB] text-white text-[14px] font-bold cursor-pointer"
+              disabled={savingSlot}
+              className="w-full py-3 rounded-full bg-[#2563EB] disabled:opacity-60 text-white text-[14px] font-bold cursor-pointer"
             >
-              Publier le créneau
+              {savingSlot ? 'Enregistrement...' : 'Publier le créneau'}
             </button>
           </form>
         </div>

@@ -12,6 +12,7 @@ import { TutorProfilePage } from './pages/TutorProfilePage';
 import { BookingPage } from './pages/BookingPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { TutorSpacePage } from './pages/TutorSpacePage';
+import { AdminTutorsPage } from './pages/AdminTutorsPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 
 const AppRoutes: React.FC = () => {
@@ -21,6 +22,7 @@ const AppRoutes: React.FC = () => {
     location.pathname.startsWith('/reserver/') ||
     location.pathname.startsWith('/messages/') ||
     location.pathname.startsWith('/espace-tuteur') ||
+    location.pathname.startsWith('/admin') ||
     location.pathname.startsWith('/notifications');
 
   return (
@@ -34,6 +36,7 @@ const AppRoutes: React.FC = () => {
         <Route path="/reserver/:tutorId" element={<BookingPage />} />
         <Route path="/messages/:tutorId" element={<MessagesPage />} />
         <Route path="/espace-tuteur" element={<TutorSpacePage />} />
+        <Route path="/admin" element={<AdminTutorsPage />} />
         <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -65,11 +68,11 @@ const AuthGate: React.FC = () => {
 export const App: React.FC = () => {
   return (
     <BrowserRouter>
-      <AppProvider>
-        <AuthProvider>
+      <AuthProvider>
+        <AppProvider>
           <AuthGate />
-        </AuthProvider>
-      </AppProvider>
+        </AppProvider>
+      </AuthProvider>
     </BrowserRouter>
   );
 };

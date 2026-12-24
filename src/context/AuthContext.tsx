@@ -38,7 +38,6 @@ interface AuthContextValue {
   updateProfile: (patch: {
     prenom: string;
     nom: string;
-    annee: 1 | 2 | 3;
   }) => Promise<AuthResult>;
   refreshProfile: () => Promise<void>;
 }
@@ -209,7 +208,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateProfile = async (patch: {
     prenom: string;
     nom: string;
-    annee: 1 | 2 | 3;
   }): Promise<AuthResult> => {
     if (!session?.user) {
       return { error: 'Vous devez être connecté.' };
@@ -220,7 +218,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .update({
         prenom: patch.prenom.trim(),
         nom: patch.nom.trim(),
-        annee: patch.annee,
       })
       .eq('id', session.user.id)
       .select('id, email, prenom, nom, annee, role, tuteur_valide, created_at, updated_at')

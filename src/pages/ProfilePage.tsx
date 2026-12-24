@@ -63,7 +63,6 @@ export const ProfilePage: React.FC = () => {
   const [modal, setModal] = useState<ActiveModal>(null);
   const [editFirstName, setEditFirstName] = useState(displayFirstName);
   const [editLastName, setEditLastName] = useState(displayLastName);
-  const [editYear, setEditYear] = useState<1 | 2 | 3>(displayYearNum);
   const [savingProfile, setSavingProfile] = useState(false);
   const [profileError, setProfileError] = useState<string | null>(null);
 
@@ -91,7 +90,6 @@ export const ProfilePage: React.FC = () => {
   const openEditModal = () => {
     setEditFirstName(displayFirstName);
     setEditLastName(displayLastName);
-    setEditYear(displayYearNum);
     setProfileError(null);
     setModal('edit');
   };
@@ -103,7 +101,6 @@ export const ProfilePage: React.FC = () => {
     const res = await updateProfile({
       prenom: editFirstName.trim() || displayFirstName,
       nom: editLastName.trim() || displayLastName,
-      annee: editYear,
     });
     setSavingProfile(false);
     if (res.error) {
@@ -169,7 +166,11 @@ export const ProfilePage: React.FC = () => {
               {student.verified && (
                 <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488] text-[12px] font-bold">
                   <BadgeCheck className="w-3.5 h-3.5" />
-                  {profile?.tuteur_valide ? 'Tuteur validé' : 'Étudiant vérifié'}
+                  {profile?.role === 'admin'
+                    ? 'Administrateur'
+                    : profile?.tuteur_valide
+                    ? 'Tuteur validé'
+                    : 'Étudiant vérifié'}
                 </span>
               )}
               <p className="text-[13px] text-[#6B7280] mt-2">MediaSchool</p>
@@ -300,6 +301,22 @@ export const ProfilePage: React.FC = () => {
       <section className="space-y-2.5">
         <h2 className="text-[17px] font-extrabold text-[#111827]">Compte</h2>
         <div className="bg-white rounded-[24px] border border-[#ECEAE4] divide-y divide-[#F1EFEA] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+          {profile?.role === 'admin' && (
+            <button
+              type="button"
+              onClick={() => navigate('/admin')}
+              className="w-full flex items-center gap-3.5 p-4 text-left hover:bg-[#EFF6FF]/60 transition-colors cursor-pointer"
+            >
+              <div className="w-10 h-10 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <span className="flex-1 text-[15px] font-semibold text-[#2563EB]">
+                Administration · Valider les tuteurs
+              </span>
+              <ChevronRight className="w-5 h-5 text-[#2563EB] shrink-0" />
+            </button>
+          )}
+
           <button
             type="button"
             onClick={() => navigate('/espace-tuteur')}
@@ -398,22 +415,12 @@ export const ProfilePage: React.FC = () => {
               <label className="block text-[12px] font-bold text-[#52525B] mb-1">
                 Année d&apos;étude
               </label>
-              <div className="grid grid-cols-3 gap-2">
-                {([1, 2, 3] as const).map((y) => (
-                  <button
-                    key={y}
-                    type="button"
-                    onClick={() => setEditYear(y)}
-                    className={`py-2 rounded-xl text-[13px] font-bold border cursor-pointer ${
-                      editYear === y
-                        ? 'bg-[#EFF6FF] border-[#2563EB] text-[#2563EB]'
-                        : 'bg-[#F7F6F2] border-[#ECEAE4] text-[#52525B]'
-                    }`}
-                  >
-                    {y === 1 ? '1re année' : `${y}e année`}
-                  </button>
-                ))}
+              <div className="rounded-xl border border-[#ECEAE4] bg-[#F5F4F0] px-3.5 py-2.5 text-[14px] text-[#6B7280]">
+                {displayYearLabel} (verrouillée)
               </div>
+              <p className="text-[11.5px] text-[#9CA3AF] mt-1">
+                Seul un administrateur peut corriger ton année d&apos;étude.
+              </p>
             </div>
             <button
               type="submit"

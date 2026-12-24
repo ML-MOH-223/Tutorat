@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   INITIAL_MESSAGES,
   INITIAL_MY_TUTOR_SLOTS,
@@ -7,9 +7,16 @@ import {
   INITIAL_SESSIONS,
   INITIAL_STUDENT,
   INITIAL_TUTOR_REQUESTS,
-  INITIAL_TUTORS,
   INITIAL_USER_REVIEWS,
 } from '../data/mockData';
+import {
+  fetchVerifiedTutors,
+  formatSlotDay,
+  formatSlotShort,
+  formatSlotTime,
+  type DbVerifiedTutor,
+} from '../lib/tutorsApi';
+import { useAuth } from './AuthContext';
 import type {
   Message,
   MyTutorSlot,
@@ -33,6 +40,8 @@ interface AppContextValue {
   student: StudentProfile;
   updateStudent: (patch: Partial<StudentProfile>) => void;
   tutors: Tutor[];
+  tutorsLoading: boolean;
+  refreshTutors: () => Promise<void>;
   followedTutorIds: string[];
   toggleFollowTutor: (tutorId: string) => void;
   sessions: Session[];
@@ -65,15 +74,72 @@ interface AppContextValue {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
+const AVATAR_PALETTE = ['#DBEAFE', '#E0E7FF', '#FEF3C7', '#DCFCE7', '#E0F2FE'];
+
+function mapVerifiedTutorToUi(t: DbVerifiedTutor, index: number): Tutor {
+  const firstSlot = t.slots[0];
+  const fullName = t.nom_initiale ? `${t.prenom} ${t.nom_initiale}` : t.prenom;
+  const initials = `${t.prenom[0] ?? ''}${t.nom_initiale[0] ?? ''}`.toUpperCase() || 'T';
+  const primaryCategory = t.subjects[0]?.category ?? 'maths';
+  const modes = Array.from(
+    new Set(t.slots.length > 0 ? t.slots.map((s) => s.mode) : (['campus', 'visio'] as SessionMode[]))
+  );
+
+  return {
+    id: t.id,
+    firstName: t.prenom,
+    lastNameInitial: t.nom_initiale,
+    fullName,
+    year: t.annee === 3 ? '3e année' : '2e année',
+    program: 'MediaSchool',
+    avatar: '',
+    initials,
+    avatarBg: AVATAR_PALETTE[index % AVATAR_PALETTE.length],
+    categoryId: primaryCategory,
+    subjects: t.subjects.map((s) => s.name),
+    rating: 5.0,
+    reviewsCount: 0,
+    nextSlotLabel: firstSlot ? formatSlotShort(firstSlot.starts_at) : 'Aucun créneau libre',
+    bio: t.bio || 'Tuteur validé PromoTutor.',
+    sessionsCompleted: 0,
+    responseTime: '< 2 h',
+    modes,
+    campusRoom: t.campus_room || 'Campus MediaSchool',
+    availableSlots: t.slots.map((s) => ({
+      id: s.id,
+      dayLabel: formatSlotDay(s.starts_at),
+      shortDay: formatSlotShort(s.starts_at),
+      time: formatSlotTime(s.starts_at),
+      endTime: formatSlotTime(s.ends_at),
+      mode: s.mode,
+      location: s.location || (s.mode === 'visio' ? 'Lien visio' : t.campus_room || 'Campus'),
+    })),
+    reviews: [],
+  };
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { session } = useAuth();
   const [student, setStudent] = useState<StudentProfile>(INITIAL_STUDENT);
-  const [tutors, setTutors] = useState<Tutor[]>(INITIAL_TUTORS);
-  const [followedTutorIds, setFollowedTutorIds] = useState<string[]>([
-    'camille',
-    'yanis',
-    'ines',
-    'lucas',
-  ]);
+  const [tutors, setTutors] = useState<Tutor[]>([]);
+  const [tutorsLoading, setTutorsLoading] = useState(true);
+  const [followedTutorIds, setFollowedTutorIds] = useState<string[]>([]);
+
+  const refreshTutors = useCallback(async () => {
+    if (!session) {
+      setTutors([]);
+      setTutorsLoading(false);
+      return;
+    }
+    setTutorsLoading(true);
+    const verified = await fetchVerifiedTutors();
+    setTutors(verified.map(mapVerifiedTutorToUi));
+    setTutorsLoading(false);
+  }, [session]);
+
+  useEffect(() => {
+    void refreshTutors();
+  }, [refreshTutors]);
   const [sessions, setSessions] = useState<Session[]>(INITIAL_SESSIONS);
   const [userReviews, setUserReviews] = useState<Review[]>(INITIAL_USER_REVIEWS);
   const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
@@ -235,6 +301,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         student,
         updateStudent,
         tutors,
+        tutorsLoading,
+        refreshTutors,
         followedTutorIds,
         toggleFollowTutor,
         sessions,
