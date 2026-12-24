@@ -1,0 +1,271 @@
+import React, { createContext, useContext, useMemo, useState } from 'react';
+import {
+  INITIAL_MESSAGES,
+  INITIAL_MY_TUTOR_SLOTS,
+  INITIAL_NOTIFICATIONS,
+  INITIAL_PREFERENCES,
+  INITIAL_SESSIONS,
+  INITIAL_STUDENT,
+  INITIAL_TUTOR_REQUESTS,
+  INITIAL_TUTORS,
+  INITIAL_USER_REVIEWS,
+} from '../data/mockData';
+import type {
+  Message,
+  MyTutorSlot,
+  NotificationItem,
+  Preferences,
+  Review,
+  Session,
+  SessionMode,
+  StudentProfile,
+  TimeSlot,
+  Tutor,
+  TutorRequest,
+} from '../types';
+
+interface ToastState {
+  id: number;
+  message: string;
+}
+
+interface AppContextValue {
+  student: StudentProfile;
+  updateStudent: (patch: Partial<StudentProfile>) => void;
+  tutors: Tutor[];
+  followedTutorIds: string[];
+  toggleFollowTutor: (tutorId: string) => void;
+  sessions: Session[];
+  bookSession: (params: {
+    tutor: Tutor;
+    subject: string;
+    slot: TimeSlot;
+    mode: SessionMode;
+    note?: string;
+  }) => Session;
+  cancelSession: (sessionId: string) => void;
+  addReviewForSession: (sessionId: string, rating: number, comment: string) => void;
+  userReviews: Review[];
+  messages: Message[];
+  sendMessage: (tutorId: string, text: string) => void;
+  preferences: Preferences;
+  togglePreference: (key: keyof Preferences) => void;
+  notifications: NotificationItem[];
+  unreadNotificationsCount: number;
+  markNotificationRead: (id: string) => void;
+  markAllNotificationsRead: () => void;
+  tutorRequests: TutorRequest[];
+  respondToTutorRequest: (id: string, decision: 'accepted' | 'declined') => void;
+  myTutorSlots: MyTutorSlot[];
+  addMyTutorSlot: (slot: Omit<MyTutorSlot, 'id'>) => void;
+  removeMyTutorSlot: (id: string) => void;
+  toast: ToastState | null;
+  showToast: (message: string) => void;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [student, setStudent] = useState<StudentProfile>(INITIAL_STUDENT);
+  const [tutors, setTutors] = useState<Tutor[]>(INITIAL_TUTORS);
+  const [followedTutorIds, setFollowedTutorIds] = useState<string[]>([
+    'camille',
+    'yanis',
+    'ines',
+    'lucas',
+  ]);
+  const [sessions, setSessions] = useState<Session[]>(INITIAL_SESSIONS);
+  const [userReviews, setUserReviews] = useState<Review[]>(INITIAL_USER_REVIEWS);
+  const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
+  const [preferences, setPreferences] = useState<Preferences>(INITIAL_PREFERENCES);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
+  const [tutorRequests, setTutorRequests] = useState<TutorRequest[]>(INITIAL_TUTOR_REQUESTS);
+  const [myTutorSlots, setMyTutorSlots] = useState<MyTutorSlot[]>(INITIAL_MY_TUTOR_SLOTS);
+  const [toast, setToast] = useState<ToastState | null>(null);
+
+  const showToast = (message: string) => {
+    const id = Date.now();
+    setToast({ id, message });
+    window.setTimeout(() => {
+      setToast((current) => (current?.id === id ? null : current));
+    }, 2800);
+  };
+
+  const updateStudent = (patch: Partial<StudentProfile>) => {
+    setStudent((prev) => ({ ...prev, ...patch }));
+    showToast('Profil mis à jour');
+  };
+
+  const toggleFollowTutor = (tutorId: string) => {
+    setFollowedTutorIds((prev) => {
+      const exists = prev.includes(tutorId);
+      showToast(exists ? 'Tuteur retiré de vos favoris' : 'Tuteur ajouté à vos favoris');
+      return exists ? prev.filter((id) => id !== tutorId) : [...prev, tutorId];
+    });
+  };
+
+  const bookSession: AppContextValue['bookSession'] = ({ tutor, subject, slot, mode, note }) => {
+    const newSession: Session = {
+      id: `ses-${Date.now()}`,
+      tutorId: tutor.id,
+      tutorName: tutor.fullName,
+      tutorYear: tutor.year,
+      tutorAvatar: tutor.avatar,
+      tutorInitials: tutor.initials,
+      tutorAvatarBg: tutor.avatarBg,
+      subject,
+      dateLabel: slot.dayLabel,
+      timeStart: slot.time,
+      timeEnd: slot.endTime,
+      durationLabel: `${slot.time} · 1 h`,
+      mode,
+      location: mode === 'visio' ? 'Lien visio' : tutor.campusRoom,
+      status: 'pending',
+      note: note?.trim() || undefined,
+    };
+
+    setSessions((prev) => [newSession, ...prev]);
+    setNotifications((prev) => [
+      {
+        id: `not-${Date.now()}`,
+        title: `Demande envoyée à ${tutor.fullName}`,
+        body: `${subject} · ${slot.dayLabel} à ${slot.time}`,
+        timeLabel: "À l'instant",
+        read: false,
+        type: 'reminder',
+        targetRoute: '/seances',
+      },
+      ...prev,
+    ]);
+    showToast(`Créneau réservé avec ${tutor.firstName} !`);
+    return newSession;
+  };
+
+  const cancelSession = (sessionId: string) => {
+    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
+    showToast('Séance annulée');
+  };
+
+  const addReviewForSession = (sessionId: string, rating: number, comment: string) => {
+    const target = sessions.find((s) => s.id === sessionId);
+    if (!target) return;
+
+    const newReview: Review = {
+      id: `urev-${Date.now()}`,
+      tutorId: target.tutorId,
+      tutorName: target.tutorName,
+      authorName: `${student.firstName} ${student.lastName}`,
+      authorYear: student.year,
+      subject: target.subject,
+      rating,
+      comment: comment.trim() || 'Super séance, merci beaucoup !',
+      dateLabel: "Aujourd'hui",
+    };
+
+    setUserReviews((prev) => [newReview, ...prev]);
+    setSessions((prev) =>
+      prev.map((s) => (s.id === sessionId ? { ...s, hasReview: true } : s))
+    );
+    setTutors((prev) =>
+      prev.map((t) =>
+        t.id === target.tutorId
+          ? {
+              ...t,
+              reviewsCount: t.reviewsCount + 1,
+              reviews: [newReview, ...t.reviews],
+            }
+          : t
+      )
+    );
+    showToast('Merci ! Votre avis a été publié');
+  };
+
+  const sendMessage = (tutorId: string, text: string) => {
+    const trimmed = text.trim();
+    if (!trimmed) return;
+
+    const msg: Message = {
+      id: `msg-${Date.now()}`,
+      tutorId,
+      sender: 'student',
+      text: trimmed,
+      timestamp: "À l'instant",
+    };
+    setMessages((prev) => [...prev, msg]);
+  };
+
+  const togglePreference = (key: keyof Preferences) => {
+    setPreferences((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const markNotificationRead = (id: string) => {
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  };
+
+  const markAllNotificationsRead = () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+    showToast('Toutes les notifications sont lues');
+  };
+
+  const respondToTutorRequest = (id: string, decision: 'accepted' | 'declined') => {
+    setTutorRequests((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: decision } : r))
+    );
+    showToast(decision === 'accepted' ? 'Demande acceptée' : 'Demande refusée');
+  };
+
+  const addMyTutorSlot = (slot: Omit<MyTutorSlot, 'id'>) => {
+    setMyTutorSlots((prev) => [{ ...slot, id: `mslot-${Date.now()}` }, ...prev]);
+    showToast('Créneau ajouté à vos disponibilités');
+  };
+
+  const removeMyTutorSlot = (id: string) => {
+    setMyTutorSlots((prev) => prev.filter((s) => s.id !== id));
+    showToast('Créneau supprimé');
+  };
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  return (
+    <AppContext.Provider
+      value={{
+        student,
+        updateStudent,
+        tutors,
+        followedTutorIds,
+        toggleFollowTutor,
+        sessions,
+        bookSession,
+        cancelSession,
+        addReviewForSession,
+        userReviews,
+        messages,
+        sendMessage,
+        preferences,
+        togglePreference,
+        notifications,
+        unreadNotificationsCount,
+        markNotificationRead,
+        markAllNotificationsRead,
+        tutorRequests,
+        respondToTutorRequest,
+        myTutorSlots,
+        addMyTutorSlot,
+        removeMyTutorSlot,
+        toast,
+        showToast,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+};
+
+export function useApp() {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
