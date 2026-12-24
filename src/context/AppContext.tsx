@@ -4,7 +4,6 @@ import {
   INITIAL_MY_TUTOR_SLOTS,
   INITIAL_NOTIFICATIONS,
   INITIAL_PREFERENCES,
-  INITIAL_SESSIONS,
   INITIAL_STUDENT,
   INITIAL_TUTOR_REQUESTS,
   INITIAL_USER_REVIEWS,
@@ -16,6 +15,13 @@ import {
   formatSlotTime,
   type DbVerifiedTutor,
 } from '../lib/tutorsApi';
+import {
+  cancelBookingRpc,
+  computeCountdownBadge,
+  fetchStudentBookings,
+  formatBookingDuration,
+  type DbBooking,
+} from '../lib/bookingsApi';
 import { useAuth } from './AuthContext';
 import type {
   Message,
@@ -45,6 +51,8 @@ interface AppContextValue {
   followedTutorIds: string[];
   toggleFollowTutor: (tutorId: string) => void;
   sessions: Session[];
+  sessionsLoading: boolean;
+  refreshSessions: () => Promise<void>;
   bookSession: (params: {
     tutor: Tutor;
     subject: string;
@@ -52,7 +60,7 @@ interface AppContextValue {
     mode: SessionMode;
     note?: string;
   }) => Session;
-  cancelSession: (sessionId: string) => void;
+  cancelSession: (sessionId: string) => Promise<{ error: string | null }>;
   addReviewForSession: (sessionId: string, rating: number, comment: string) => void;
   userReviews: Review[];
   messages: Message[];
@@ -107,6 +115,7 @@ function mapVerifiedTutorToUi(t: DbVerifiedTutor, index: number): Tutor {
     campusRoom: t.campus_room || 'Campus MediaSchool',
     availableSlots: t.slots.map((s) => ({
       id: s.id,
+      subjectName: s.subject?.name,
       dayLabel: formatSlotDay(s.starts_at),
       shortDay: formatSlotShort(s.starts_at),
       time: formatSlotTime(s.starts_at),
@@ -118,12 +127,53 @@ function mapVerifiedTutorToUi(t: DbVerifiedTutor, index: number): Tutor {
   };
 }
 
+function mapBookingToSession(b: DbBooking, index: number): Session {
+  const isPast = new Date(b.ends_at).getTime() <= Date.now();
+  let status: Session['status'] = b.status;
+  if (isPast && b.status === 'confirmed') {
+    status = 'completed';
+  }
+
+  const tutorName = b.tutor_nom_initiale
+    ? `${b.tutor_prenom ?? 'Tuteur'} ${b.tutor_nom_initiale}`
+    : b.tutor_prenom ?? 'Tuteur';
+  const initials =
+    `${(b.tutor_prenom ?? 'T')[0] ?? 'T'}${(b.tutor_nom_initiale ?? '')[0] ?? ''}`.toUpperCase();
+
+  return {
+    id: b.id,
+    tutorId: b.tutor_id,
+    tutorName,
+    tutorYear: b.tutor_annee === 3 ? '3e année' : '2e année',
+    tutorAvatar: '',
+    tutorInitials: initials,
+    tutorAvatarBg: AVATAR_PALETTE[index % AVATAR_PALETTE.length],
+    subject: b.subject_name ?? 'Matière',
+    dateLabel: formatSlotDay(b.starts_at),
+    timeStart: formatSlotTime(b.starts_at),
+    timeEnd: formatSlotTime(b.ends_at),
+    durationLabel: formatBookingDuration(b.starts_at, b.ends_at),
+    countdownBadge:
+      !isPast && (b.status === 'confirmed' || b.status === 'pending')
+        ? computeCountdownBadge(b.starts_at)
+        : undefined,
+    mode: b.mode,
+    location: b.location || (b.mode === 'visio' ? 'Lien visio' : 'Campus'),
+    status,
+    startsAtIso: b.starts_at,
+    note: b.note || undefined,
+    hasReview: false,
+  };
+}
+
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { session } = useAuth();
   const [student, setStudent] = useState<StudentProfile>(INITIAL_STUDENT);
   const [tutors, setTutors] = useState<Tutor[]>([]);
   const [tutorsLoading, setTutorsLoading] = useState(true);
   const [followedTutorIds, setFollowedTutorIds] = useState<string[]>([]);
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
 
   const refreshTutors = useCallback(async () => {
     if (!session) {
@@ -137,10 +187,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setTutorsLoading(false);
   }, [session]);
 
+  const refreshSessions = useCallback(async () => {
+    if (!session?.user) {
+      setSessions([]);
+      setSessionsLoading(false);
+      return;
+    }
+    setSessionsLoading(true);
+    const rows = await fetchStudentBookings(session.user.id);
+    setSessions(rows.map(mapBookingToSession));
+    setSessionsLoading(false);
+  }, [session?.user]);
+
   useEffect(() => {
     void refreshTutors();
-  }, [refreshTutors]);
-  const [sessions, setSessions] = useState<Session[]>(INITIAL_SESSIONS);
+    void refreshSessions();
+  }, [refreshTutors, refreshSessions]);
   const [userReviews, setUserReviews] = useState<Review[]>(INITIAL_USER_REVIEWS);
   const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
   const [preferences, setPreferences] = useState<Preferences>(INITIAL_PREFERENCES);
@@ -207,9 +269,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return newSession;
   };
 
-  const cancelSession = (sessionId: string) => {
-    setSessions((prev) => prev.filter((s) => s.id !== sessionId));
-    showToast('Séance annulée');
+  const cancelSession = async (sessionId: string): Promise<{ error: string | null }> => {
+    const res = await cancelBookingRpc(sessionId);
+    if (res.error) {
+      showToast(res.error);
+      return res;
+    }
+    showToast('Séance annulée et créneau libéré');
+    await Promise.all([refreshSessions(), refreshTutors()]);
+    return { error: null };
   };
 
   const addReviewForSession = (sessionId: string, rating: number, comment: string) => {
@@ -306,6 +374,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         followedTutorIds,
         toggleFollowTutor,
         sessions,
+        sessionsLoading,
+        refreshSessions,
         bookSession,
         cancelSession,
         addReviewForSession,

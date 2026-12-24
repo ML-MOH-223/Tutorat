@@ -15,7 +15,7 @@ import { Avatar } from '../components/common/Avatar';
 
 export const SessionsPage: React.FC = () => {
   const navigate = useNavigate();
-  const { sessions, cancelSession, addReviewForSession } = useApp();
+  const { sessions, sessionsLoading, cancelSession, addReviewForSession } = useApp();
 
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [statusFilter, setStatusFilter] = useState<'all' | 'confirmed' | 'pending'>('all');
@@ -23,6 +23,7 @@ export const SessionsPage: React.FC = () => {
 
   // Cancel confirmation modal
   const [sessionToCancel, setSessionToCancel] = useState<Session | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
   // Review modal for past sessions
   const [sessionToReview, setSessionToReview] = useState<Session | null>(null);
@@ -30,12 +31,24 @@ export const SessionsPage: React.FC = () => {
   const [reviewComment, setReviewComment] = useState('');
 
   const upcomingSessions = useMemo(
-    () => sessions.filter((s) => s.status === 'confirmed' || s.status === 'pending'),
+    () =>
+      sessions.filter(
+        (s) =>
+          (s.status === 'confirmed' || s.status === 'pending') &&
+          (!s.startsAtIso || new Date(s.startsAtIso).getTime() > Date.now())
+      ),
     [sessions]
   );
 
   const pastSessions = useMemo(
-    () => sessions.filter((s) => s.status === 'completed'),
+    () =>
+      sessions.filter(
+        (s) =>
+          s.status === 'completed' ||
+          s.status === 'cancelled' ||
+          s.status === 'rejected' ||
+          (s.startsAtIso !== undefined && new Date(s.startsAtIso).getTime() <= Date.now())
+      ),
     [sessions]
   );
 
@@ -162,7 +175,11 @@ export const SessionsPage: React.FC = () => {
           )}
 
           {/* Session list */}
-          {displayedUpcoming.length > 0 ? (
+          {sessionsLoading ? (
+            <div className="bg-white rounded-[24px] p-8 border border-[#ECEAE4] text-center text-[14px] text-[#6B7280]">
+              Chargement de tes séances...
+            </div>
+          ) : displayedUpcoming.length > 0 ? (
             displayedUpcoming.map((session) => (
               <article
                 key={session.id}
@@ -264,70 +281,78 @@ export const SessionsPage: React.FC = () => {
       {/* Past Tab */}
       {tab === 'past' && (
         <div className="space-y-3.5">
-          {pastSessions.map((session) => (
-            <article
-              key={session.id}
-              className="bg-white rounded-[24px] p-4 border border-[#ECEAE4] shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <Avatar
-                    src={session.tutorAvatar}
-                    alt={session.tutorName}
-                    initials={session.tutorInitials}
-                    bg={session.tutorAvatarBg}
-                    size="md"
-                    rounded="2xl"
-                  />
-                  <div className="min-w-0">
-                    <h2 className="text-[17px] font-extrabold text-[#111827] leading-tight">
-                      {session.subject}
-                    </h2>
-                    <p className="text-[13px] text-[#6B7280] mt-0.5">
-                      Avec {session.tutorName} · {session.tutorYear}
-                    </p>
+          {pastSessions.length === 0 ? (
+            <div className="bg-white rounded-[24px] p-8 border border-[#ECEAE4] text-center space-y-2">
+              <p className="text-[16px] font-bold text-[#111827]">Aucune séance passée</p>
+              <p className="text-[13px] text-[#6B7280]">
+                Tes séances terminées, refusées ou annulées apparaîtront ici.
+              </p>
+            </div>
+          ) : (
+            pastSessions.map((session) => (
+              <article
+                key={session.id}
+                className="bg-white rounded-[24px] p-4 border border-[#ECEAE4] shadow-[0_2px_10px_rgba(15,23,42,0.03)]"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <Avatar
+                      src={session.tutorAvatar}
+                      alt={session.tutorName}
+                      initials={session.tutorInitials}
+                      bg={session.tutorAvatarBg}
+                      size="md"
+                      rounded="2xl"
+                    />
+                    <div className="min-w-0">
+                      <h2 className="text-[17px] font-extrabold text-[#111827] leading-tight">
+                        {session.subject}
+                      </h2>
+                      <p className="text-[13px] text-[#6B7280] mt-0.5">
+                        Avec {session.tutorName} · {session.tutorYear}
+                      </p>
+                    </div>
                   </div>
+                  <span
+                    className={`px-3 py-1 rounded-full text-[12px] font-semibold shrink-0 ${
+                      session.status === 'rejected'
+                        ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                        : session.status === 'cancelled'
+                        ? 'bg-[#FFF7ED] text-[#C2410C]'
+                        : 'bg-[#F3F4F6] text-[#52525B]'
+                    }`}
+                  >
+                    {session.status === 'rejected'
+                      ? 'Refusée'
+                      : session.status === 'cancelled'
+                      ? 'Annulée'
+                      : 'Terminée'}
+                  </span>
                 </div>
-                <span className="px-3 py-1 rounded-full bg-[#F3F4F6] text-[#52525B] text-[12px] font-semibold shrink-0">
-                  Terminée
-                </span>
-              </div>
 
-              <div className="mt-3.5 flex items-center gap-4 text-[13px] text-[#6B7280]">
-                <span className="inline-flex items-center gap-1.5">
-                  <Calendar className="w-4 h-4 text-[#2563EB]" />
-                  {session.dateLabel}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-[#2563EB]" />
-                  {session.durationLabel}
-                </span>
-              </div>
+                <div className="mt-3.5 flex items-center gap-4 text-[13px] text-[#6B7280]">
+                  <span className="inline-flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4 text-[#2563EB]" />
+                    {session.dateLabel}
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="w-4 h-4 text-[#2563EB]" />
+                    {session.durationLabel}
+                  </span>
+                </div>
 
-              <div className="border-t border-[#F1EFEA] mt-4 pt-3.5 grid grid-cols-2 gap-2.5">
-                {session.hasReview ? (
-                  <div className="py-2.5 rounded-full bg-[#F5F4F0] text-[#0D9488] text-[13px] font-semibold text-center">
-                    Avis publié ✓
-                  </div>
-                ) : (
+                <div className="border-t border-[#F1EFEA] mt-4 pt-3.5">
                   <button
                     type="button"
-                    onClick={() => setSessionToReview(session)}
-                    className="py-2.5 rounded-full bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#EA580C] text-[13px] font-bold transition-colors cursor-pointer"
+                    onClick={() => navigate(`/reserver/${session.tutorId}`)}
+                    className="w-full py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold transition-colors cursor-pointer"
                   >
-                    Laisser un avis
+                    Réserver à nouveau
                   </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => navigate(`/reserver/${session.tutorId}`)}
-                  className="py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13px] font-bold transition-colors cursor-pointer"
-                >
-                  Réserver à nouveau
-                </button>
-              </div>
-            </article>
-          ))}
+                </div>
+              </article>
+            ))
+          )}
         </div>
       )}
 
@@ -362,13 +387,16 @@ export const SessionsPage: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  cancelSession(sessionToCancel.id);
+                disabled={cancelling}
+                onClick={async () => {
+                  setCancelling(true);
+                  await cancelSession(sessionToCancel.id);
+                  setCancelling(false);
                   setSessionToCancel(null);
                 }}
-                className="py-2.5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] text-white text-[14px] font-bold cursor-pointer"
+                className="py-2.5 rounded-full bg-[#DC2626] hover:bg-[#B91C1C] disabled:opacity-60 text-white text-[14px] font-bold cursor-pointer"
               >
-                Oui, annuler
+                {cancelling ? 'Annulation...' : 'Oui, annuler'}
               </button>
             </div>
           </div>

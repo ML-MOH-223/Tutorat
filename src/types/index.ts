@@ -8,10 +8,11 @@ export interface SubjectCategory {
 }
 
 export type SessionMode = 'campus' | 'visio';
-export type SessionStatus = 'confirmed' | 'pending' | 'completed' | 'cancelled';
+export type SessionStatus = 'confirmed' | 'pending' | 'completed' | 'cancelled' | 'rejected';
 
 export interface TimeSlot {
   id: string;
+  subjectName?: string;
   dayLabel: string; // e.g., "Jeudi 8 janvier"
   shortDay: string; // e.g., "Jeu. 8 janv."
   time: string;     // e.g., "14h00"
@@ -73,6 +74,7 @@ export interface Session {
   mode: SessionMode;
   location: string;
   status: SessionStatus;
+  startsAtIso?: string;
   note?: string;
   hasReview?: boolean;
 }

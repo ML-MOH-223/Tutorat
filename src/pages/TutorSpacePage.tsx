@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowLeft,
+  Calendar,
+  Check,
   CheckCircle2,
   Clock,
   MapPin,
@@ -30,6 +32,12 @@ import {
   type DbTutorApplication,
   type DbTutorSlot,
 } from '../lib/tutorsApi';
+import {
+  cancelBookingRpc,
+  fetchTutorBookings,
+  tutorRespondBooking,
+  type DbBooking,
+} from '../lib/bookingsApi';
 
 function defaultTomorrowDate(): string {
   const d = new Date();
@@ -40,13 +48,16 @@ function defaultTomorrowDate(): string {
 export const TutorSpacePage: React.FC = () => {
   const navigate = useNavigate();
   const { profile, user, refreshProfile } = useAuth();
-  const { showToast, refreshTutors } = useApp();
+  const { showToast, refreshTutors, refreshSessions } = useApp();
 
+  const [tutorTab, setTutorTab] = useState<'requests' | 'slots'>('requests');
   const [loading, setLoading] = useState(true);
   const [subjects, setSubjects] = useState<DbSubject[]>([]);
   const [validatedSubjects, setValidatedSubjects] = useState<DbSubject[]>([]);
   const [application, setApplication] = useState<DbTutorApplication | null>(null);
   const [slots, setSlots] = useState<DbTutorSlot[]>([]);
+  const [incomingBookings, setIncomingBookings] = useState<DbBooking[]>([]);
+  const [bookingBusyId, setBookingBusyId] = useState<string | null>(null);
 
   // Application form state
   const [selectedSubjectIds, setSelectedSubjectIds] = useState<string[]>([]);
@@ -77,12 +88,14 @@ export const TutorSpacePage: React.FC = () => {
     setApplication(myApp);
 
     if (profile?.tuteur_valide) {
-      const [mySlots, myValSubjs] = await Promise.all([
+      const [mySlots, myValSubjs, myBookings] = await Promise.all([
         fetchMyTutorSlots(user.id),
         fetchMyValidatedSubjects(user.id),
+        fetchTutorBookings(user.id),
       ]);
       setSlots(mySlots);
       setValidatedSubjects(myValSubjs);
+      setIncomingBookings(myBookings);
       if (myValSubjs.length > 0 && !myValSubjs.some((s) => s.id === slotSubjectId)) {
         setSlotSubjectId(myValSubjs[0].id);
       }
@@ -189,6 +202,34 @@ export const TutorSpacePage: React.FC = () => {
     await Promise.all([loadData(), refreshTutors()]);
   };
 
+  const handleRespondBooking = async (bookingId: string, decision: 'confirmed' | 'rejected') => {
+    setBookingBusyId(bookingId);
+    const res = await tutorRespondBooking(bookingId, decision);
+    setBookingBusyId(null);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    showToast(decision === 'confirmed' ? 'Séance confirmée !' : 'Demande refusée (créneau libéré)');
+    await Promise.all([loadData(), refreshTutors(), refreshSessions()]);
+  };
+
+  const handleCancelTutorBooking = async (bookingId: string) => {
+    setBookingBusyId(bookingId);
+    const res = await cancelBookingRpc(bookingId);
+    setBookingBusyId(null);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    showToast('Séance annulée (créneau libéré)');
+    await Promise.all([loadData(), refreshTutors(), refreshSessions()]);
+  };
+
+  const pendingBookingsCount = incomingBookings.filter(
+    (b) => b.status === 'pending' && new Date(b.starts_at).getTime() > Date.now()
+  ).length;
+
   const isEligibleYear = profile?.annee === 2 || profile?.annee === 3;
   const isVerifiedTutor = Boolean(profile?.tuteur_valide);
 
@@ -241,67 +282,222 @@ export const TutorSpacePage: React.FC = () => {
           Chargement...
         </div>
       ) : isVerifiedTutor ? (
-        /* Verified tutor: manage slots */
+        /* Verified tutor: incoming bookings + manage slots */
         <div className="space-y-4">
-          <button
-            type="button"
-            onClick={() => {
-              setSlotError(null);
-              setShowAddModal(true);
-            }}
-            className="w-full py-3.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Ajouter un créneau disponible
-          </button>
+          <div className="grid grid-cols-2 p-1 rounded-full bg-[#EFECE6]/80">
+            <button
+              type="button"
+              onClick={() => setTutorTab('requests')}
+              className={`py-2.5 rounded-full text-[14px] font-bold transition-all cursor-pointer ${
+                tutorTab === 'requests' ? 'bg-white text-[#2563EB] shadow-xs' : 'text-[#52525B]'
+              }`}
+            >
+              Demandes ({pendingBookingsCount})
+            </button>
+            <button
+              type="button"
+              onClick={() => setTutorTab('slots')}
+              className={`py-2.5 rounded-full text-[14px] font-bold transition-all cursor-pointer ${
+                tutorTab === 'slots' ? 'bg-white text-[#2563EB] shadow-xs' : 'text-[#52525B]'
+              }`}
+            >
+              Mes créneaux ({slots.length})
+            </button>
+          </div>
 
-          {slots.length === 0 ? (
-            <div className="bg-white rounded-[24px] p-7 border border-[#ECEAE4] text-center space-y-2">
-              <p className="text-[16px] font-bold text-[#111827]">Aucun créneau publié</p>
-              <p className="text-[13px] text-[#6B7280]">
-                Ajoute ton premier créneau pour apparaître avec tes disponibilités.
-              </p>
-            </div>
+          {tutorTab === 'requests' ? (
+            incomingBookings.length === 0 ? (
+              <div className="bg-white rounded-[24px] p-7 border border-[#ECEAE4] text-center space-y-2">
+                <p className="text-[16px] font-bold text-[#111827]">Aucune demande reçue</p>
+                <p className="text-[13px] text-[#6B7280]">
+                  Les réservations des étudiants sur tes créneaux apparaîtront ici.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {incomingBookings.map((b) => {
+                  const isFuture = new Date(b.starts_at).getTime() > Date.now();
+                  const studentLabel = b.student_nom_initiale
+                    ? `${b.student_prenom} ${b.student_nom_initiale}`
+                    : b.student_prenom || 'Étudiant';
+                  const initials =
+                    `${(b.student_prenom || 'E')[0]}${(b.student_nom_initiale || '')[0] ?? ''}`.toUpperCase();
+                  const yearLabel =
+                    b.student_annee === 1 ? '1re année' : `${b.student_annee}e année`;
+
+                  return (
+                    <article
+                      key={b.id}
+                      className="bg-white rounded-[24px] p-4 border border-[#ECEAE4] space-y-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className="w-11 h-11 rounded-2xl bg-[#EFF6FF] text-[#2563EB] font-extrabold text-[14px] flex items-center justify-center shrink-0">
+                            {initials}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-[16px] font-extrabold text-[#111827] truncate">
+                              {studentLabel}
+                            </p>
+                            <p className="text-[12.5px] text-[#6B7280] truncate">
+                              {yearLabel} · {b.subject_name ?? 'Matière'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <span
+                          className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0 ${
+                            b.status === 'confirmed'
+                              ? 'bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488]'
+                              : b.status === 'pending'
+                              ? 'bg-[#FFF7ED] border border-[#FED7AA] text-[#D97706]'
+                              : b.status === 'rejected'
+                              ? 'bg-[#FEF2F2] text-[#B91C1C]'
+                              : 'bg-[#F3F4F6] text-[#6B7280]'
+                          }`}
+                        >
+                          {b.status === 'confirmed'
+                            ? 'Confirmée'
+                            : b.status === 'pending'
+                            ? 'En attente'
+                            : b.status === 'rejected'
+                            ? 'Refusée'
+                            : 'Annulée'}
+                        </span>
+                      </div>
+
+                      <div className="text-[13px] text-[#3F3F46] space-y-1.5">
+                        <p className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4 text-[#2563EB]" />
+                          {formatSlotDay(b.starts_at)} · {formatSlotTime(b.starts_at)} –{' '}
+                          {formatSlotTime(b.ends_at)}
+                        </p>
+                        <p className="flex items-center gap-2">
+                          {b.mode === 'visio' ? (
+                            <Video className="w-4 h-4 text-[#2563EB]" />
+                          ) : (
+                            <MapPin className="w-4 h-4 text-[#2563EB]" />
+                          )}
+                          {b.location}
+                        </p>
+                      </div>
+
+                      {b.note && (
+                        <p className="text-[13px] text-[#52525B] bg-[#F7F6F2] rounded-2xl p-3">
+                          « {b.note} »
+                        </p>
+                      )}
+
+                      {b.status === 'pending' && isFuture && (
+                        <div className="grid grid-cols-2 gap-2.5 pt-1">
+                          <button
+                            type="button"
+                            disabled={bookingBusyId === b.id}
+                            onClick={() => handleRespondBooking(b.id, 'rejected')}
+                            className="py-2.5 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#3F3F46] text-[13.5px] font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <X className="w-4 h-4" />
+                            Refuser
+                          </button>
+                          <button
+                            type="button"
+                            disabled={bookingBusyId === b.id}
+                            onClick={() => handleRespondBooking(b.id, 'confirmed')}
+                            className="py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13.5px] font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                          >
+                            <Check className="w-4 h-4" />
+                            Accepter
+                          </button>
+                        </div>
+                      )}
+
+                      {b.status === 'confirmed' && isFuture && (
+                        <button
+                          type="button"
+                          disabled={bookingBusyId === b.id}
+                          onClick={() => handleCancelTutorBooking(b.id)}
+                          className="w-full py-2.5 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#3F3F46] text-[13.5px] font-semibold cursor-pointer"
+                        >
+                          Annuler cette séance
+                        </button>
+                      )}
+                    </article>
+                  );
+                })}
+              </div>
+            )
           ) : (
-            <div className="space-y-3">
-              {slots.map((slot) => (
-                <div
-                  key={slot.id}
-                  className="bg-white rounded-[22px] p-4 border border-[#ECEAE4] flex items-center justify-between gap-3"
-                >
-                  <div className="space-y-1 min-w-0">
-                    <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-bold">
-                      {slot.subject?.name ?? 'Matière'}
-                    </span>
-                    <p className="text-[15px] font-bold text-[#111827]">
-                      {formatSlotDay(slot.starts_at)}
-                    </p>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#6B7280]">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#2563EB]" />
-                        {formatSlotTime(slot.starts_at)} – {formatSlotTime(slot.ends_at)}
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        {slot.mode === 'visio' ? (
-                          <Video className="w-3.5 h-3.5 text-[#2563EB]" />
-                        ) : (
-                          <MapPin className="w-3.5 h-3.5 text-[#2563EB]" />
-                        )}
-                        {slot.location}
-                      </span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteSlot(slot.id)}
-                    aria-label="Supprimer ce créneau"
-                    className="w-9 h-9 rounded-full bg-[#FFF7ED] text-[#C2410C] flex items-center justify-center cursor-pointer shrink-0"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setSlotError(null);
+                  setShowAddModal(true);
+                }}
+                className="w-full py-3.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[14.5px] font-bold inline-flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                Ajouter un créneau disponible
+              </button>
+
+              {slots.length === 0 ? (
+                <div className="bg-white rounded-[24px] p-7 border border-[#ECEAE4] text-center space-y-2">
+                  <p className="text-[16px] font-bold text-[#111827]">Aucun créneau publié</p>
+                  <p className="text-[13px] text-[#6B7280]">
+                    Ajoute ton premier créneau pour apparaître avec tes disponibilités.
+                  </p>
                 </div>
-              ))}
-            </div>
+              ) : (
+                <div className="space-y-3">
+                  {slots.map((slot) => (
+                    <div
+                      key={slot.id}
+                      className="bg-white rounded-[22px] p-4 border border-[#ECEAE4] flex items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-bold">
+                            {slot.subject?.name ?? 'Matière'}
+                          </span>
+                          {slot.is_booked && (
+                            <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#E6F7F5] text-[#0D9488] text-[11.5px] font-bold">
+                              Réservé
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[15px] font-bold text-[#111827]">
+                          {formatSlotDay(slot.starts_at)}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-[#6B7280]">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="w-3.5 h-3.5 text-[#2563EB]" />
+                            {formatSlotTime(slot.starts_at)} – {formatSlotTime(slot.ends_at)}
+                          </span>
+                          <span className="inline-flex items-center gap-1">
+                            {slot.mode === 'visio' ? (
+                              <Video className="w-3.5 h-3.5 text-[#2563EB]" />
+                            ) : (
+                              <MapPin className="w-3.5 h-3.5 text-[#2563EB]" />
+                            )}
+                            {slot.location}
+                          </span>
+                        </div>
+                      </div>
+                      {!slot.is_booked && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSlot(slot.id)}
+                          aria-label="Supprimer ce créneau"
+                          className="w-9 h-9 rounded-full bg-[#FFF7ED] text-[#C2410C] flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : !isEligibleYear ? (
