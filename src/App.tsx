@@ -18,7 +18,8 @@ import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
 import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
 import { AdminTutorsListPage } from './pages/admin/AdminTutorsListPage';
 import { AdminSessionsPage } from './pages/admin/AdminSessionsPage';
-import { AdminPlaceholderPage } from './pages/admin/AdminPlaceholderPage';
+import { AdminReviewsPage } from './pages/admin/AdminReviewsPage';
+import { AdminSubjectsPage } from './pages/admin/AdminSubjectsPage';
 
 const StudentRoutes: React.FC = () => {
   const location = useLocation();
@@ -89,26 +90,8 @@ const AdminRoutes: React.FC = () => {
       <Route path="/admin/etudiants" element={<AdminStudentsPage />} />
       <Route path="/admin/tuteurs" element={<AdminTutorsListPage />} />
       <Route path="/admin/seances" element={<AdminSessionsPage />} />
-      <Route
-        path="/admin/avis"
-        element={
-          <AdminPlaceholderPage
-            title="Avis"
-            subtitle="Retours des étudiants sur les séances de tutorat"
-            stepLabel="Étape 4"
-          />
-        }
-      />
-      <Route
-        path="/admin/matieres"
-        element={
-          <AdminPlaceholderPage
-            title="Matières"
-            subtitle="Catalogue des matières proposées en tutorat"
-            stepLabel="Étape 4"
-          />
-        }
-      />
+      <Route path="/admin/avis" element={<AdminReviewsPage />} />
+      <Route path="/admin/matieres" element={<AdminSubjectsPage />} />
       <Route path="*" element={<Navigate to="/admin" replace />} />
     </Routes>
   );

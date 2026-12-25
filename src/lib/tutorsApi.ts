@@ -72,6 +72,7 @@ export async function fetchSubjects(): Promise<DbSubject[]> {
   const { data, error } = await supabase
     .from('subjects')
     .select('id, category, name, min_tutor_year')
+    .eq('is_active', true)
     .order('category')
     .order('name');
 
@@ -87,7 +88,7 @@ export async function fetchVerifiedTutors(): Promise<DbVerifiedTutor[]> {
       .eq('is_active', true)
       .order('prenom'),
     supabase.from('tutor_subjects').select('tutor_id, subject_id'),
-    supabase.from('subjects').select('id, category, name, min_tutor_year'),
+    supabase.from('subjects').select('id, category, name, min_tutor_year').eq('is_active', true),
     supabase
       .from('tutor_slots')
       .select('id, tutor_id, subject_id, starts_at, ends_at, mode, location, is_booked')
@@ -177,7 +178,11 @@ export async function fetchMyValidatedSubjects(tutorId: string): Promise<DbSubje
       .from('tutor_subjects')
       .select('subject_id')
       .eq('tutor_id', tutorId),
-    supabase.from('subjects').select('id, category, name, min_tutor_year').order('name'),
+    supabase
+      .from('subjects')
+      .select('id, category, name, min_tutor_year')
+      .eq('is_active', true)
+      .order('name'),
   ]);
 
   if (linksRes.error || !linksRes.data || subjectsRes.error || !subjectsRes.data) {
@@ -197,7 +202,7 @@ export async function fetchMyTutorSlots(tutorId: string): Promise<DbTutorSlot[]>
       .select('id, tutor_id, subject_id, starts_at, ends_at, mode, location, is_booked')
       .eq('tutor_id', tutorId)
       .order('starts_at', { ascending: true }),
-    supabase.from('subjects').select('id, category, name, min_tutor_year'),
+    supabase.from('subjects').select('id, category, name, min_tutor_year').eq('is_active', true),
   ]);
 
   if (slotsRes.error || !slotsRes.data) return [];

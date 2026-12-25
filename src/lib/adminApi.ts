@@ -807,4 +807,176 @@ export async function fetchAdminSessionsDetailed(): Promise<AdminSessionRow[]> {
   });
 }
 
+// ============================================================================
+// Étape 4 : Avis & Matières
+// ============================================================================
+
+export interface AdminReviewRow {
+  id: string;
+  studentName: string;
+  studentInitials: string;
+  studentYearLabel: string;
+  tutorName: string;
+  subjectName: string;
+  rating: number;
+  comment: string;
+  dateLabel: string;
+}
+
+export interface AdminSubjectRow {
+  id: string;
+  category: 'general' | 'tronc_commun' | 'slam' | 'sisr' | 'annee3';
+  name: string;
+  minTutorYear: 2 | 3;
+  isActive: boolean;
+  tutorsCount: number;
+  sessionsCount: number;
+}
+
+export async function fetchAdminReviewsDetailed(): Promise<AdminReviewRow[]> {
+  const [reviewsRes, profilesRes] = await Promise.all([
+    supabase
+      .from('reviews')
+      .select(
+        'id, student_id, tutor_id, subject_name, author_prenom, author_annee, rating, comment, created_at'
+      )
+      .order('created_at', { ascending: false }),
+    supabase.from('profiles').select('id, prenom, nom, annee'),
+  ]);
+
+  if (reviewsRes.error || !reviewsRes.data) return [];
+
+  const profileMap = new Map(
+    ((profilesRes.data ?? []) as {
+      id: string;
+      prenom: string;
+      nom: string;
+      annee: 1 | 2 | 3;
+    }[]).map((p) => [p.id, p])
+  );
+
+  return (
+    reviewsRes.data as {
+      id: string;
+      student_id: string;
+      tutor_id: string;
+      subject_name: string;
+      author_prenom: string;
+      author_annee: 1 | 2 | 3;
+      rating: number;
+      comment: string;
+      created_at: string;
+    }[]
+  ).map((r) => {
+    const sp = profileMap.get(r.student_id);
+    const tp = profileMap.get(r.tutor_id);
+    const studentName = sp ? `${sp.prenom} ${sp.nom}`.trim() : r.author_prenom || 'Étudiant';
+    const studentInitials = sp
+      ? `${sp.prenom[0] ?? ''}${sp.nom[0] ?? ''}`.toUpperCase() || '?'
+      : (r.author_prenom[0] ?? 'E').toUpperCase();
+    const year = sp?.annee ?? r.author_annee;
+    return {
+      id: r.id,
+      studentName,
+      studentInitials,
+      studentYearLabel: year === 1 ? '1re année' : `${year}e année`,
+      tutorName: tp ? `${tp.prenom} ${tp.nom}`.trim() : 'Tuteur',
+      subjectName: r.subject_name || 'Séance',
+      rating: r.rating,
+      comment: r.comment,
+      dateLabel: formatShortDate(r.created_at),
+    };
+  });
+}
+
+export async function fetchAdminSubjectsDetailed(): Promise<AdminSubjectRow[]> {
+  const [subjectsRes, linksRes, bookingsRes] = await Promise.all([
+    supabase
+      .from('subjects')
+      .select('id, category, name, min_tutor_year, is_active')
+      .order('category')
+      .order('name'),
+    supabase.from('tutor_subjects').select('tutor_id, subject_id'),
+    supabase.from('bookings').select('id, subject_id'),
+  ]);
+
+  if (subjectsRes.error || !subjectsRes.data) return [];
+
+  const tutorsBySubject = new Map<string, Set<string>>();
+  for (const link of (linksRes.data ?? []) as { tutor_id: string; subject_id: string }[]) {
+    const set = tutorsBySubject.get(link.subject_id) ?? new Set();
+    set.add(link.tutor_id);
+    tutorsBySubject.set(link.subject_id, set);
+  }
+
+  const sessionsBySubject = new Map<string, number>();
+  for (const b of (bookingsRes.data ?? []) as { id: string; subject_id: string }[]) {
+    sessionsBySubject.set(b.subject_id, (sessionsBySubject.get(b.subject_id) ?? 0) + 1);
+  }
+
+  return (
+    subjectsRes.data as {
+      id: string;
+      category: 'general' | 'tronc_commun' | 'slam' | 'sisr' | 'annee3';
+      name: string;
+      min_tutor_year: 2 | 3;
+      is_active: boolean;
+    }[]
+  ).map((s) => ({
+    id: s.id,
+    category: s.category,
+    name: s.name,
+    minTutorYear: s.min_tutor_year,
+    isActive: s.is_active,
+    tutorsCount: tutorsBySubject.get(s.id)?.size ?? 0,
+    sessionsCount: sessionsBySubject.get(s.id) ?? 0,
+  }));
+}
+
+export async function adminCreateSubject(
+  category: 'general' | 'tronc_commun' | 'slam' | 'sisr' | 'annee3',
+  name: string
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('admin_create_subject', {
+    p_category: category,
+    p_name: name.trim(),
+  });
+  if (error) {
+    if (error.message.includes('subjects_name_key')) {
+      return { error: 'Une matière avec ce nom existe déjà.' };
+    }
+    return { error: error.message };
+  }
+  return { error: null };
+}
+
+export async function adminRenameSubject(
+  subjectId: string,
+  newName: string
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('admin_rename_subject', {
+    p_subject_id: subjectId,
+    p_new_name: newName.trim(),
+  });
+  if (error) {
+    if (error.message.includes('subjects_name_key')) {
+      return { error: 'Une matière avec ce nom existe déjà.' };
+    }
+    return { error: error.message };
+  }
+  return { error: null };
+}
+
+export async function adminSetSubjectActive(
+  subjectId: string,
+  active: boolean
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('admin_set_subject_active', {
+    p_subject_id: subjectId,
+    p_active: active,
+  });
+  return { error: error ? error.message : null };
+}
+
+
 
