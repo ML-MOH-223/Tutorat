@@ -539,3 +539,272 @@ export async function adminSetUserRole(
   return { error: error ? error.message : null };
 }
 
+// ============================================================================
+// Étape 3 : Tuteurs & Séances
+// ============================================================================
+
+export interface AdminTutorRow {
+  id: string;
+  fullName: string;
+  initials: string;
+  email: string;
+  annee: 2 | 3;
+  yearLabel: string;
+  subjects: string[];
+  ratingAvg: number;
+  reviewsCount: number;
+  sessionsCount: number;
+  pendingFutureCount: number;
+  confirmedFutureCount: number;
+  isActive: boolean;
+}
+
+export type AdminSessionDisplayStatus =
+  | 'completed'
+  | 'planned'
+  | 'pending'
+  | 'cancelled'
+  | 'rejected';
+
+export interface AdminSessionRow {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  monthShort: string;
+  weekdayShort: string;
+  timeLabel: string;
+  shortDateLabel: string;
+  subjectName: string;
+  studentName: string;
+  studentYearLabel: string;
+  tutorName: string;
+  mode: 'campus' | 'visio';
+  location: string;
+  durationLabel: string;
+  displayStatus: AdminSessionDisplayStatus;
+}
+
+export async function fetchAdminTutorsDetailed(): Promise<{
+  tutors: AdminTutorRow[];
+  allSubjectNames: string[];
+}> {
+  const [tutorsRes, profilesRes, linksRes, subjectsRes, bookingsRes] = await Promise.all([
+    supabase
+      .from('tutor_profiles')
+      .select('id, prenom, nom_initiale, annee, is_active, rating_avg, reviews_count')
+      .order('is_active', { ascending: false })
+      .order('prenom'),
+    supabase.from('profiles').select('id, prenom, nom, email, annee'),
+    supabase.from('tutor_subjects').select('tutor_id, subject_id'),
+    supabase.from('subjects').select('id, name').order('name'),
+    supabase.from('bookings').select('id, tutor_id, starts_at, status'),
+  ]);
+
+  const subjectMap = new Map(
+    ((subjectsRes.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name])
+  );
+  const allSubjectNames = Array.from(subjectMap.values());
+
+  if (tutorsRes.error || !tutorsRes.data) {
+    return { tutors: [], allSubjectNames };
+  }
+
+  const profileMap = new Map(
+    ((profilesRes.data ?? []) as {
+      id: string;
+      prenom: string;
+      nom: string;
+      email: string;
+      annee: 1 | 2 | 3;
+    }[]).map((p) => [p.id, p])
+  );
+
+  const subjectsByTutor = new Map<string, string[]>();
+  for (const link of (linksRes.data ?? []) as { tutor_id: string; subject_id: string }[]) {
+    const name = subjectMap.get(link.subject_id);
+    if (!name) continue;
+    const list = subjectsByTutor.get(link.tutor_id) ?? [];
+    list.push(name);
+    subjectsByTutor.set(link.tutor_id, list);
+  }
+
+  const nowMs = Date.now();
+  const totalByTutor = new Map<string, number>();
+  const pendingFutureByTutor = new Map<string, number>();
+  const confirmedFutureByTutor = new Map<string, number>();
+
+  for (const b of (bookingsRes.data ?? []) as {
+    id: string;
+    tutor_id: string;
+    starts_at: string;
+    status: string;
+  }[]) {
+    totalByTutor.set(b.tutor_id, (totalByTutor.get(b.tutor_id) ?? 0) + 1);
+    if (new Date(b.starts_at).getTime() > nowMs) {
+      if (b.status === 'pending') {
+        pendingFutureByTutor.set(b.tutor_id, (pendingFutureByTutor.get(b.tutor_id) ?? 0) + 1);
+      } else if (b.status === 'confirmed') {
+        confirmedFutureByTutor.set(
+          b.tutor_id,
+          (confirmedFutureByTutor.get(b.tutor_id) ?? 0) + 1
+        );
+      }
+    }
+  }
+
+  const tutors: AdminTutorRow[] = (
+    tutorsRes.data as {
+      id: string;
+      prenom: string;
+      nom_initiale: string;
+      annee: 2 | 3;
+      is_active: boolean;
+      rating_avg: number;
+      reviews_count: number;
+    }[]
+  ).map((t) => {
+    const p = profileMap.get(t.id);
+    const fullName = p ? `${p.prenom} ${p.nom}`.trim() : `${t.prenom} ${t.nom_initiale}`.trim();
+    const initials = p
+      ? `${p.prenom[0] ?? ''}${p.nom[0] ?? ''}`.toUpperCase() || '?'
+      : `${t.prenom[0] ?? ''}${t.nom_initiale[0] ?? ''}`.toUpperCase() || '?';
+    return {
+      id: t.id,
+      fullName,
+      initials,
+      email: p?.email ?? '',
+      annee: t.annee,
+      yearLabel: t.annee === 3 ? '3e année' : '2e année',
+      subjects: subjectsByTutor.get(t.id) ?? [],
+      ratingAvg: Number(t.rating_avg ?? 0),
+      reviewsCount: Number(t.reviews_count ?? 0),
+      sessionsCount: totalByTutor.get(t.id) ?? 0,
+      pendingFutureCount: pendingFutureByTutor.get(t.id) ?? 0,
+      confirmedFutureCount: confirmedFutureByTutor.get(t.id) ?? 0,
+      isActive: t.is_active,
+    };
+  });
+
+  return { tutors, allSubjectNames };
+}
+
+export async function adminSetTutorActive(
+  tutorId: string,
+  active: boolean,
+  cancelConfirmed = false
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('admin_set_tutor_active', {
+    p_tutor_id: tutorId,
+    p_active: active,
+    p_cancel_confirmed: cancelConfirmed,
+  });
+  return { error: error ? error.message : null };
+}
+
+export async function fetchAdminSessionsDetailed(): Promise<AdminSessionRow[]> {
+  const [bookingsRes, profilesRes, subjectsRes] = await Promise.all([
+    supabase
+      .from('bookings')
+      .select(
+        'id, student_id, tutor_id, subject_id, starts_at, ends_at, mode, location, student_prenom, student_nom_initiale, student_annee, status'
+      )
+      .order('starts_at', { ascending: false }),
+    supabase.from('profiles').select('id, prenom, nom, annee'),
+    supabase.from('subjects').select('id, name'),
+  ]);
+
+  if (bookingsRes.error || !bookingsRes.data) return [];
+
+  const profileMap = new Map(
+    ((profilesRes.data ?? []) as {
+      id: string;
+      prenom: string;
+      nom: string;
+      annee: 1 | 2 | 3;
+    }[]).map((p) => [p.id, p])
+  );
+  const subjectMap = new Map(
+    ((subjectsRes.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name])
+  );
+
+  const nowMs = Date.now();
+
+  return (
+    bookingsRes.data as {
+      id: string;
+      student_id: string;
+      tutor_id: string;
+      subject_id: string;
+      starts_at: string;
+      ends_at: string;
+      mode: 'campus' | 'visio';
+      location: string;
+      student_prenom: string;
+      student_nom_initiale: string;
+      student_annee: 1 | 2 | 3;
+      status: 'pending' | 'confirmed' | 'rejected' | 'cancelled';
+    }[]
+  ).map((b) => {
+    const start = new Date(b.starts_at);
+    const end = new Date(b.ends_at);
+    const mins = Math.max(15, Math.round((end.getTime() - start.getTime()) / 60000));
+    const hours = Math.floor(mins / 60);
+    const remMins = mins % 60;
+    const durationLabel =
+      hours > 0 && remMins > 0
+        ? `${hours} h ${String(remMins).padStart(2, '0')}`
+        : hours > 0
+        ? `${hours} h`
+        : `${remMins} min`;
+
+    const ended = end.getTime() <= nowMs;
+    let displayStatus: AdminSessionDisplayStatus;
+    if (b.status === 'confirmed' && ended) displayStatus = 'completed';
+    else if (b.status === 'confirmed') displayStatus = 'planned';
+    else if (b.status === 'pending') displayStatus = 'pending';
+    else if (b.status === 'rejected') displayStatus = 'rejected';
+    else displayStatus = 'cancelled';
+
+    const studentProfile = profileMap.get(b.student_id);
+    const tutorProfile = profileMap.get(b.tutor_id);
+
+    const monthShort = new Intl.DateTimeFormat('fr-FR', { month: 'short' }).format(start);
+    const weekdayRaw = new Intl.DateTimeFormat('fr-FR', { weekday: 'short' }).format(start);
+    const weekdayShort = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+    const shortDateRaw = new Intl.DateTimeFormat('fr-FR', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    }).format(start);
+    const shortDateLabel = shortDateRaw.charAt(0).toUpperCase() + shortDateRaw.slice(1);
+    const timeLabel = `${String(start.getHours()).padStart(2, '0')}:${String(
+      start.getMinutes()
+    ).padStart(2, '0')}`;
+
+    const studentYear = studentProfile?.annee ?? b.student_annee;
+
+    return {
+      id: b.id,
+      startsAt: b.starts_at,
+      endsAt: b.ends_at,
+      monthShort,
+      weekdayShort,
+      timeLabel,
+      shortDateLabel,
+      subjectName: subjectMap.get(b.subject_id) ?? 'Matière',
+      studentName: studentProfile
+        ? `${studentProfile.prenom} ${studentProfile.nom}`.trim()
+        : `${b.student_prenom} ${b.student_nom_initiale}`.trim(),
+      studentYearLabel: studentYear === 1 ? '1re année' : `${studentYear}e année`,
+      tutorName: tutorProfile
+        ? `${tutorProfile.prenom} ${tutorProfile.nom}`.trim()
+        : 'Tuteur',
+      mode: b.mode,
+      location: b.location || (b.mode === 'visio' ? 'Visio' : 'Campus'),
+      durationLabel,
+      displayStatus,
+    };
+  });
+}
+
+
