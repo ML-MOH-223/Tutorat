@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 
 interface AvatarProps {
   src: string;
@@ -27,6 +27,10 @@ export const Avatar: React.FC<AvatarProps> = ({
   className = '',
 }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   const shape = rounded === 'full' ? 'rounded-full' : 'rounded-2xl';
 

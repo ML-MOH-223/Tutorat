@@ -20,6 +20,7 @@ export const SearchPage: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState<'all' | '2e année' | '3e année'>('all');
   const [selectedMode, setSelectedMode] = useState<'all' | SessionMode>('all');
   const [showFilters, setShowFilters] = useState(false);
+  const [marqueePaused, setMarqueePaused] = useState(false);
 
   const handleCategoryChange = (cat: SubjectCategoryId | 'all') => {
     setSelectedCategory(cat);
@@ -122,33 +123,59 @@ export const SearchPage: React.FC = () => {
         )}
       </div>
 
-      {/* Subject category pills */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar -mx-5 px-5 pb-0.5">
-        <button
-          type="button"
-          onClick={() => handleCategoryChange('all')}
-          className={`px-4 py-2 rounded-full text-[13px] font-semibold shrink-0 transition-colors cursor-pointer ${
-            selectedCategory === 'all'
-              ? 'bg-[#2563EB] text-white shadow-xs'
-              : 'bg-white border border-[#ECEAE4] text-[#3F3F46] hover:bg-[#FAF9F5]'
-          }`}
-        >
-          Toutes
-        </button>
-        {SUBJECT_CATEGORIES.map((cat) => (
-          <button
-            key={cat.id}
-            type="button"
-            onClick={() => handleCategoryChange(cat.id)}
-            className={`px-4 py-2 rounded-full text-[13px] font-semibold shrink-0 transition-colors cursor-pointer ${
-              selectedCategory === cat.id
-                ? 'bg-[#2563EB] text-white shadow-xs'
-                : 'bg-white border border-[#ECEAE4] text-[#3F3F46] hover:bg-[#FAF9F5]'
-            }`}
-          >
-            {cat.name}
-          </button>
-        ))}
+      {/* Subject category pills — smooth infinite marquee */}
+      <div
+        className="relative -mx-5 overflow-hidden py-0.5"
+        onTouchStart={() => setMarqueePaused(true)}
+        onTouchEnd={() => setMarqueePaused(false)}
+        onTouchCancel={() => setMarqueePaused(false)}
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 left-0 w-7 z-10 bg-gradient-to-r from-[#F7F6F2] to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-y-0 right-0 w-7 z-10 bg-gradient-to-l from-[#F7F6F2] to-transparent"
+        />
+
+        <div className={`subjects-marquee-track ${marqueePaused ? 'is-paused' : ''}`}>
+          {[0, 1].map((dup) => (
+            <div
+              key={dup}
+              aria-hidden={dup === 1}
+              className="flex items-center gap-2 pr-2"
+            >
+              <button
+                type="button"
+                tabIndex={dup === 1 ? -1 : 0}
+                onClick={() => handleCategoryChange('all')}
+                className={`px-4 py-2 rounded-full text-[13px] font-semibold shrink-0 transition-colors cursor-pointer ${
+                  selectedCategory === 'all'
+                    ? 'bg-[#2563EB] text-white shadow-xs'
+                    : 'bg-white border border-[#ECEAE4] text-[#3F3F46] hover:bg-[#FAF9F5]'
+                }`}
+              >
+                Toutes
+              </button>
+              {SUBJECT_CATEGORIES.map((cat) => (
+                <button
+                  key={`${dup}-${cat.id}`}
+                  type="button"
+                  tabIndex={dup === 1 ? -1 : 0}
+                  onClick={() => handleCategoryChange(cat.id)}
+                  className={`px-4 py-2 rounded-full text-[13px] font-semibold shrink-0 transition-colors cursor-pointer ${
+                    selectedCategory === cat.id
+                      ? 'bg-[#2563EB] text-white shadow-xs'
+                      : 'bg-white border border-[#ECEAE4] text-[#3F3F46] hover:bg-[#FAF9F5]'
+                  }`}
+                >
+                  {cat.name}
+                </button>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* Collapsible extra filters */}

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   BadgeCheck,
   CalendarCheck,
+  Camera,
   ChevronRight,
   FileText,
   HelpCircle,
@@ -29,27 +30,33 @@ type ActiveModal =
 export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const {
-    student,
     sessions,
     userReviews,
+    refreshTutors,
     showToast,
   } = useApp();
-  const { profile, user, signOut, updateProfile } = useAuth();
+  const { profile, user, signOut, updateProfile, uploadAvatar } = useAuth();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
-  const displayFirstName = profile?.prenom || student.firstName;
-  const displayLastName = profile?.nom || student.lastName;
+  const displayFirstName = profile?.prenom || '';
+  const displayLastName = profile?.nom || '';
+  const displayFullName =
+    `${displayFirstName} ${displayLastName}`.trim() ||
+    user?.email?.split('@')[0] ||
+    'Mon profil';
   const displayYearNum: 1 | 2 | 3 = profile?.annee ?? 1;
   const displayYearLabel =
     displayYearNum === 1 ? '1re année' : `${displayYearNum}e année`;
-  const displayEmail = profile?.email || user?.email || student.email;
+  const displayEmail = profile?.email || user?.email || '';
   const displayInitials =
     `${displayFirstName[0] ?? ''}${displayLastName[0] ?? ''}`.toUpperCase() ||
-    student.initials;
+    (user?.email?.[0] ?? 'U').toUpperCase();
   const memberSinceLabel = profile?.created_at
     ? new Intl.DateTimeFormat('fr-FR', { month: 'long', year: 'numeric' }).format(
         new Date(profile.created_at)
       )
-    : student.memberSince;
+    : 'récemment';
 
   const [modal, setModal] = useState<ActiveModal>(null);
   const [editFirstName, setEditFirstName] = useState(displayFirstName);
@@ -71,6 +78,21 @@ export const ProfilePage: React.FC = () => {
           .toFixed(1)
           .replace('.', ',')
       : '—';
+
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setUploadingPhoto(true);
+    const res = await uploadAvatar(file);
+    setUploadingPhoto(false);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    showToast('Photo de profil mise à jour !');
+    await refreshTutors();
+  };
 
   const openEditModal = () => {
     setEditFirstName(displayFirstName);
@@ -121,18 +143,37 @@ export const ProfilePage: React.FC = () => {
       <section className="space-y-3">
         <div className="bg-white rounded-[28px] p-5 border border-[#ECEAE4] shadow-[0_2px_12px_rgba(15,23,42,0.03)] space-y-4">
           <div className="flex items-start gap-3.5">
-            <Avatar
-              src={profile ? '' : student.avatar}
-              alt={`${displayFirstName} ${displayLastName}`}
-              initials={displayInitials}
-              size="xl"
-              rounded="2xl"
-            />
+            <div className="relative shrink-0">
+              <Avatar
+                src={profile?.avatar_url ?? ''}
+                alt={`${displayFirstName} ${displayLastName}`}
+                initials={displayInitials}
+                size="xl"
+                rounded="2xl"
+              />
+              <button
+                type="button"
+                disabled={uploadingPhoto}
+                onClick={() => fileInputRef.current?.click()}
+                aria-label="Changer ma photo de profil"
+                title="Changer ma photo de profil"
+                className="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white border-2 border-white shadow-sm flex items-center justify-center cursor-pointer transition-colors"
+              >
+                <Camera className="w-3.5 h-3.5" />
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={handlePhotoChange}
+                className="hidden"
+              />
+            </div>
             <div className="flex-1 min-w-0">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h2 className="text-[21px] font-extrabold text-[#111827] leading-tight">
-                    {displayFirstName} {displayLastName}
+                    {displayFullName}
                   </h2>
                   <p className="text-[13.5px] text-[#6B7280] mt-0.5">
                     {displayYearLabel}
@@ -148,16 +189,14 @@ export const ProfilePage: React.FC = () => {
                 </button>
               </div>
 
-              {student.verified && (
-                <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488] text-[12px] font-bold">
-                  <BadgeCheck className="w-3.5 h-3.5" />
-                  {profile?.role === 'admin'
-                    ? 'Administrateur'
-                    : profile?.tuteur_valide
-                    ? 'Tuteur validé'
-                    : 'Étudiant vérifié'}
-                </span>
-              )}
+              <span className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488] text-[12px] font-bold">
+                <BadgeCheck className="w-3.5 h-3.5" />
+                {profile?.role === 'admin'
+                  ? 'Administrateur'
+                  : profile?.tuteur_valide
+                  ? 'Tuteur validé'
+                  : 'Étudiant vérifié'}
+              </span>
               <p className="text-[13px] text-[#6B7280] mt-2">MediaSchool</p>
             </div>
           </div>

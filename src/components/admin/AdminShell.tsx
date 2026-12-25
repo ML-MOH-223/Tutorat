@@ -10,7 +10,6 @@ import {
   Search,
   Star,
   UserCheck,
-  Users,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { fetchPendingApplicationsCount } from '../../lib/adminApi';
@@ -70,10 +69,12 @@ export const AdminShell: React.FC<AdminShellProps> = ({
       <aside className="w-[235px] shrink-0 bg-white border-r border-[#ECEAE4] flex flex-col justify-between sticky top-0 h-screen">
         <div>
           {/* Brand */}
-          <div className="px-5 py-5 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-[#2563EB] text-white flex items-center justify-center shadow-xs shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
+          <div className="px-5 py-4 flex items-center gap-3 border-b border-[#F1EFEA]">
+            <img
+              src="/logo-promotutor.jpg"
+              alt="PromoTutor"
+              className="w-11 h-11 rounded-xl object-contain bg-white border border-[#ECEAE4] p-0.5 shrink-0"
+            />
             <div className="min-w-0">
               <p className="text-[16px] font-extrabold text-[#111827] leading-tight">
                 PromoTutor

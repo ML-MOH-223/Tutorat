@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GraduationCap, Lock, Mail, User, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Lock, Mail, User, CheckCircle2, AlertCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { MobileShell } from '../components/layout/MobileShell';
 
@@ -51,13 +51,12 @@ export const AuthPage: React.FC = () => {
     <MobileShell hideBottomNav>
       <div className="px-5 pt-10 pb-8 space-y-6">
         {/* Brand header */}
-        <div className="text-center space-y-2">
-          <div className="w-14 h-14 mx-auto rounded-[20px] bg-gradient-to-br from-[#2563EB] to-[#1D4ED8] text-white flex items-center justify-center shadow-[0_10px_24px_rgba(37,99,235,0.28)]">
-            <GraduationCap className="w-7 h-7" />
-          </div>
-          <h1 className="text-[26px] font-extrabold text-[#111827] tracking-tight">
-            PromoTutor
-          </h1>
+        <div className="text-center space-y-2.5">
+          <img
+            src="/logo-promotutor.jpg"
+            alt="PromoTutor"
+            className="w-28 h-28 mx-auto object-contain rounded-2xl bg-white p-1.5 shadow-xs border border-[#ECEAE4]"
+          />
           <p className="text-[14px] text-[#6B7280]">
             Le tutorat entre promos réservé aux étudiants{' '}
             <span className="font-semibold text-[#2563EB]">@mediaschool.me</span>

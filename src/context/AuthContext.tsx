@@ -10,6 +10,7 @@ export interface DbProfile {
   annee: 1 | 2 | 3;
   role: 'etudiant' | 'tuteur' | 'admin';
   tuteur_valide: boolean;
+  avatar_url: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -39,6 +40,7 @@ interface AuthContextValue {
     prenom: string;
     nom: string;
   }) => Promise<AuthResult>;
+  uploadAvatar: (file: File) => Promise<AuthResult>;
   refreshProfile: () => Promise<void>;
 }
 
@@ -78,15 +80,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('id, email, prenom, nom, annee, role, tuteur_valide, created_at, updated_at')
+        .select('id, email, prenom, nom, annee, role, tuteur_valide, avatar_url, created_at, updated_at')
         .eq('id', userId)
         .maybeSingle();
 
       if (!error && data) {
         setProfile(data as DbProfile);
-      } else {
-        setProfile(null);
+        return;
       }
+
+      // Fallback si la migration 12_profile_avatars.sql n'a pas encore été exécutée
+      if (error?.code === '42703') {
+        const fallback = await supabase
+          .from('profiles')
+          .select('id, email, prenom, nom, annee, role, tuteur_valide, created_at, updated_at')
+          .eq('id', userId)
+          .maybeSingle();
+        if (!fallback.error && fallback.data) {
+          setProfile({ ...(fallback.data as Omit<DbProfile, 'avatar_url'>), avatar_url: null });
+          return;
+        }
+      }
+
+      setProfile(null);
     } catch {
       setProfile(null);
     }
@@ -220,11 +236,59 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nom: patch.nom.trim(),
       })
       .eq('id', session.user.id)
-      .select('id, email, prenom, nom, annee, role, tuteur_valide, created_at, updated_at')
+      .select('id, email, prenom, nom, annee, role, tuteur_valide, avatar_url, created_at, updated_at')
       .single();
 
     if (error) {
       return { error: error.message };
+    }
+
+    if (data) {
+      setProfile(data as DbProfile);
+    }
+    return { error: null };
+  };
+
+  const uploadAvatar = async (file: File): Promise<AuthResult> => {
+    if (!session?.user) {
+      return { error: 'Vous devez être connecté.' };
+    }
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      return { error: 'Format non supporté. Utilise une image JPG, PNG ou WebP.' };
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      return { error: 'Image trop lourde (2 Mo maximum).' };
+    }
+
+    const ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+    const filePath = `${session.user.id}/avatar.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from('avatars')
+      .upload(filePath, file, {
+        upsert: true,
+        contentType: file.type,
+      });
+
+    if (uploadError) {
+      return { error: uploadError.message };
+    }
+
+    const { data: publicUrlData } = supabase.storage.from('avatars').getPublicUrl(filePath);
+    const cacheBustedUrl = `${publicUrlData.publicUrl}?t=${Date.now()}`;
+
+    const { data, error: updateError } = await supabase
+      .from('profiles')
+      .update({ avatar_url: cacheBustedUrl })
+      .eq('id', session.user.id)
+      .select('id, email, prenom, nom, annee, role, tuteur_valide, avatar_url, created_at, updated_at')
+      .single();
+
+    if (updateError) {
+      return { error: updateError.message };
     }
 
     if (data) {
@@ -250,6 +314,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signIn,
         signOut,
         updateProfile,
+        uploadAvatar,
         refreshProfile,
       }}
     >

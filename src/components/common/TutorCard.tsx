@@ -10,10 +10,13 @@ interface TutorCardProps {
 
 export const TutorCard: React.FC<TutorCardProps> = ({ tutor }) => {
   const navigate = useNavigate();
+  const visibleSubjects = tutor.subjects.slice(0, 3);
+  const extraCount = Math.max(0, tutor.subjects.length - visibleSubjects.length);
 
   return (
     <article className="bg-white rounded-[24px] p-4 border border-[#ECEAE4] shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
-      <div className="flex items-start gap-3.5">
+      {/* Header row: Avatar + Name/Year + Rating */}
+      <div className="flex items-center gap-3.5">
         <button
           type="button"
           onClick={() => navigate(`/tuteur/${tutor.id}`)}
@@ -24,45 +27,55 @@ export const TutorCard: React.FC<TutorCardProps> = ({ tutor }) => {
             alt={tutor.fullName}
             initials={tutor.initials}
             bg={tutor.avatarBg}
-            size="lg"
+            size="md"
             rounded="2xl"
           />
         </button>
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-start justify-between gap-2">
-            <div>
-              <button
-                type="button"
-                onClick={() => navigate(`/tuteur/${tutor.id}`)}
-                className="text-[17px] font-bold text-[#111827] leading-tight hover:text-[#2563EB] transition-colors cursor-pointer text-left"
-              >
-                {tutor.firstName}
-              </button>
-              <p className="text-[13px] text-[#6B7280] mt-0.5">{tutor.year}</p>
-            </div>
-
-            <div className="flex items-center gap-1 shrink-0 pt-0.5">
-              <Star className="w-4 h-4 text-[#F97316] fill-[#F97316]" />
-              <span className="text-[14px] font-bold text-[#111827]">
-                {tutor.reviewsCount > 0 ? tutor.rating.toFixed(1) : '—'}
-              </span>
-              <span className="text-[13px] text-[#6B7280]">({tutor.reviewsCount})</span>
-            </div>
+        <div className="flex-1 min-w-0 flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <button
+              type="button"
+              onClick={() => navigate(`/tuteur/${tutor.id}`)}
+              className="text-[17px] font-bold text-[#111827] leading-tight hover:text-[#2563EB] transition-colors cursor-pointer text-left truncate block"
+            >
+              {tutor.firstName}
+            </button>
+            <p className="text-[13px] text-[#6B7280] mt-0.5">{tutor.year}</p>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 mt-2.5">
-            {tutor.subjects.map((subject) => (
-              <span
-                key={subject}
-                className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold"
-              >
-                {subject}
-              </span>
-            ))}
+          <div className="flex items-center gap-1 shrink-0 pt-0.5">
+            <Star className="w-4 h-4 text-[#F97316] fill-[#F97316]" />
+            <span className="text-[14px] font-bold text-[#111827]">
+              {tutor.reviewsCount > 0 ? tutor.rating.toFixed(1) : '—'}
+            </span>
+            <span className="text-[13px] text-[#6B7280]">({tutor.reviewsCount})</span>
           </div>
         </div>
       </div>
+
+      {/* Full-width compact subject pills */}
+      {tutor.subjects.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 mt-3">
+          {visibleSubjects.map((subject) => (
+            <span
+              key={subject}
+              className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold leading-tight"
+            >
+              {subject}
+            </span>
+          ))}
+          {extraCount > 0 && (
+            <button
+              type="button"
+              onClick={() => navigate(`/tuteur/${tutor.id}`)}
+              className="px-2.5 py-1 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#52525B] text-[12px] font-bold leading-tight cursor-pointer"
+            >
+              +{extraCount}
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="border-t border-[#F1EFEA] mt-3.5 pt-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 text-[#0D9488] text-[13px] font-medium min-w-0">

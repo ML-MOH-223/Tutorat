@@ -27,3 +27,33 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Smooth modern infinite marquee for Matières */
+@keyframes subjects-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.subjects-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: subjects-marquee 18s linear infinite;
+  will-change: transform;
+}
+
+.subjects-marquee-track:hover,
+.subjects-marquee-track:focus-within,
+.subjects-marquee-track.is-paused {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subjects-marquee-track {
+    animation: none;
+  }
+}
+

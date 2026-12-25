@@ -25,6 +25,7 @@ export interface DbBooking {
   tutor_prenom?: string;
   tutor_nom_initiale?: string;
   tutor_annee?: 2 | 3;
+  tutor_avatar_url?: string | null;
 }
 
 function translateBookingError(message: string): string {
@@ -91,7 +92,7 @@ export async function fetchStudentBookings(studentId: string): Promise<DbBooking
       .eq('student_id', studentId)
       .order('starts_at', { ascending: true }),
     supabase.from('subjects').select('id, name'),
-    supabase.from('tutor_profiles').select('id, prenom, nom_initiale, annee'),
+    supabase.from('tutor_profiles').select('id, prenom, nom_initiale, annee, avatar_url'),
   ]);
 
   if (bookingsRes.error || !bookingsRes.data) return [];
@@ -101,12 +102,16 @@ export async function fetchStudentBookings(studentId: string): Promise<DbBooking
     subjectMap.set(s.id, s.name);
   }
 
-  const tutorMap = new Map<string, { prenom: string; nom_initiale: string; annee: 2 | 3 }>();
+  const tutorMap = new Map<
+    string,
+    { prenom: string; nom_initiale: string; annee: 2 | 3; avatar_url: string | null }
+  >();
   for (const t of (tutorsRes.data ?? []) as {
     id: string;
     prenom: string;
     nom_initiale: string;
     annee: 2 | 3;
+    avatar_url: string | null;
   }[]) {
     tutorMap.set(t.id, t);
   }
@@ -119,6 +124,7 @@ export async function fetchStudentBookings(studentId: string): Promise<DbBooking
       tutor_prenom: tutor?.prenom ?? 'Tuteur',
       tutor_nom_initiale: tutor?.nom_initiale ?? '',
       tutor_annee: tutor?.annee ?? 2,
+      tutor_avatar_url: tutor?.avatar_url ?? null,
     };
   });
 }
