@@ -14,6 +14,8 @@ import { BookingPage } from './pages/BookingPage';
 import { TutorSpacePage } from './pages/TutorSpacePage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminOverviewPage } from './pages/admin/AdminOverviewPage';
+import { AdminApplicationsPage } from './pages/admin/AdminApplicationsPage';
+import { AdminStudentsPage } from './pages/admin/AdminStudentsPage';
 import { AdminPlaceholderPage } from './pages/admin/AdminPlaceholderPage';
 
 const StudentRoutes: React.FC = () => {
@@ -81,26 +83,8 @@ const AdminRoutes: React.FC = () => {
   return (
     <Routes>
       <Route path="/admin" element={<AdminOverviewPage />} />
-      <Route
-        path="/admin/demandes"
-        element={
-          <AdminPlaceholderPage
-            title="Demandes"
-            subtitle="Candidatures de tuteurs à examiner"
-            stepLabel="Étape 2"
-          />
-        }
-      />
-      <Route
-        path="/admin/etudiants"
-        element={
-          <AdminPlaceholderPage
-            title="Étudiants"
-            subtitle="Suivi des étudiants inscrits au tutorat"
-            stepLabel="Étape 2"
-          />
-        }
-      />
+      <Route path="/admin/demandes" element={<AdminApplicationsPage />} />
+      <Route path="/admin/etudiants" element={<AdminStudentsPage />} />
       <Route
         path="/admin/tuteurs"
         element={

@@ -309,3 +309,233 @@ export async function fetchAdminOverviewData(): Promise<AdminOverviewData> {
     latestPendingApplications,
   };
 }
+
+// ============================================================================
+// Étape 2 : Demandes, Étudiants & Invitations Admin
+// ============================================================================
+
+export interface AdminApplicationDetail {
+  id: string;
+  userId: string;
+  bio: string;
+  campusRoom: string;
+  subjectIds: string[];
+  subjectNames: string[];
+  status: 'pending' | 'approved' | 'rejected';
+  rejectionReason: string | null;
+  createdAt: string;
+  createdAtLabel: string;
+  candidate: {
+    id: string;
+    prenom: string;
+    nom: string;
+    fullName: string;
+    initials: string;
+    email: string;
+    annee: 1 | 2 | 3;
+    yearLabel: string;
+  };
+}
+
+export interface AdminStudentRow {
+  id: string;
+  prenom: string;
+  nom: string;
+  fullName: string;
+  initials: string;
+  email: string;
+  annee: 1 | 2 | 3;
+  yearLabel: string;
+  role: 'etudiant' | 'tuteur' | 'admin';
+  tuteurValide: boolean;
+  sessionsCount: number;
+  createdAt: string;
+}
+
+export interface AdminInviteRow {
+  id: string;
+  email: string;
+  expires_at: string;
+  used_at: string | null;
+  created_at: string;
+}
+
+export async function checkEmailConfirmationRequired(): Promise<{
+  confirmEmailEnabled: boolean;
+  checked: boolean;
+}> {
+  try {
+    const url = import.meta.env.VITE_SUPABASE_URL;
+    const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+    const res = await fetch(`${url}/auth/v1/settings`, {
+      headers: { apikey: key },
+    });
+    if (!res.ok) return { confirmEmailEnabled: false, checked: false };
+    const data = (await res.json()) as { mailer_autoconfirm?: boolean };
+    // Fail-closed: only true when mailer_autoconfirm is explicitly false
+    return {
+      confirmEmailEnabled: data.mailer_autoconfirm === false,
+      checked: true,
+    };
+  } catch {
+    return { confirmEmailEnabled: false, checked: false };
+  }
+}
+
+export async function fetchAdminApplicationsDetailed(): Promise<AdminApplicationDetail[]> {
+  const [appsRes, profilesRes, subjectsRes] = await Promise.all([
+    supabase
+      .from('tutor_applications')
+      .select('id, user_id, bio, campus_room, subject_ids, status, rejection_reason, created_at')
+      .order('created_at', { ascending: false }),
+    supabase.from('profiles').select('id, prenom, nom, email, annee'),
+    supabase.from('subjects').select('id, name'),
+  ]);
+
+  if (appsRes.error || !appsRes.data) return [];
+
+  const profileMap = new Map(
+    ((profilesRes.data ?? []) as {
+      id: string;
+      prenom: string;
+      nom: string;
+      email: string;
+      annee: 1 | 2 | 3;
+    }[]).map((p) => [p.id, p])
+  );
+  const subjectMap = new Map(
+    ((subjectsRes.data ?? []) as { id: string; name: string }[]).map((s) => [s.id, s.name])
+  );
+
+  return (
+    appsRes.data as {
+      id: string;
+      user_id: string;
+      bio: string;
+      campus_room: string;
+      subject_ids: string[];
+      status: 'pending' | 'approved' | 'rejected';
+      rejection_reason: string | null;
+      created_at: string;
+    }[]
+  ).map((app) => {
+    const p = profileMap.get(app.user_id);
+    const prenom = p?.prenom ?? 'Étudiant';
+    const nom = p?.nom ?? '';
+    const annee = p?.annee ?? 1;
+    return {
+      id: app.id,
+      userId: app.user_id,
+      bio: app.bio,
+      campusRoom: app.campus_room,
+      subjectIds: app.subject_ids,
+      subjectNames: app.subject_ids.map((id) => subjectMap.get(id) ?? 'Matière'),
+      status: app.status,
+      rejectionReason: app.rejection_reason,
+      createdAt: app.created_at,
+      createdAtLabel: formatShortDate(app.created_at),
+      candidate: {
+        id: app.user_id,
+        prenom,
+        nom,
+        fullName: `${prenom} ${nom}`.trim(),
+        initials: `${prenom[0] ?? ''}${nom[0] ?? ''}`.toUpperCase() || '?',
+        email: p?.email ?? '',
+        annee,
+        yearLabel: annee === 1 ? '1re année' : `${annee}e année`,
+      },
+    };
+  });
+}
+
+export async function fetchAdminStudentsDetailed(): Promise<AdminStudentRow[]> {
+  const [profilesRes, bookingsRes] = await Promise.all([
+    supabase
+      .from('profiles')
+      .select('id, prenom, nom, email, annee, role, tuteur_valide, created_at')
+      .order('created_at', { ascending: false }),
+    supabase.from('bookings').select('id, student_id'),
+  ]);
+
+  if (profilesRes.error || !profilesRes.data) return [];
+
+  const sessionCountByStudent = new Map<string, number>();
+  for (const b of (bookingsRes.data ?? []) as { id: string; student_id: string }[]) {
+    sessionCountByStudent.set(b.student_id, (sessionCountByStudent.get(b.student_id) ?? 0) + 1);
+  }
+
+  return (
+    profilesRes.data as {
+      id: string;
+      prenom: string;
+      nom: string;
+      email: string;
+      annee: 1 | 2 | 3;
+      role: 'etudiant' | 'tuteur' | 'admin';
+      tuteur_valide: boolean;
+      created_at: string;
+    }[]
+  ).map((p) => ({
+    id: p.id,
+    prenom: p.prenom,
+    nom: p.nom,
+    fullName: `${p.prenom} ${p.nom}`.trim(),
+    initials: `${p.prenom[0] ?? ''}${p.nom[0] ?? ''}`.toUpperCase() || '?',
+    email: p.email,
+    annee: p.annee,
+    yearLabel: p.annee === 1 ? '1re année' : `${p.annee}e année`,
+    role: p.role,
+    tuteurValide: p.tuteur_valide,
+    sessionsCount: sessionCountByStudent.get(p.id) ?? 0,
+    createdAt: p.created_at,
+  }));
+}
+
+export async function fetchAdminInvites(): Promise<AdminInviteRow[]> {
+  const { data, error } = await supabase
+    .from('admin_invites')
+    .select('id, email, expires_at, used_at, created_at')
+    .order('created_at', { ascending: false });
+
+  if (error || !data) return [];
+  return data as AdminInviteRow[];
+}
+
+export async function createAdminInvite(
+  email: string,
+  daysValid = 7
+): Promise<{ error: string | null }> {
+  const { confirmEmailEnabled } = await checkEmailConfirmationRequired();
+  if (!confirmEmailEnabled) {
+    return {
+      error:
+        'Impossible de créer une invitation : active d’abord « Confirm email » dans Supabase (Authentication → Providers → Email).',
+    };
+  }
+
+  const { error } = await supabase.rpc('admin_create_invite', {
+    p_email: email.trim().toLowerCase(),
+    p_days_valid: daysValid,
+  });
+
+  return { error: error ? error.message : null };
+}
+
+export async function revokeAdminInvite(inviteId: string): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('admin_revoke_invite', {
+    p_invite_id: inviteId,
+  });
+  return { error: error ? error.message : null };
+}
+
+export async function adminSetUserRole(
+  targetUserId: string,
+  makeAdmin: boolean
+): Promise<{ error: string | null }> {
+  const { error } = await supabase.rpc('admin_set_user_role', {
+    target_user_id: targetUserId,
+    make_admin: makeAdmin,
+  });
+  return { error: error ? error.message : null };
+}
+
