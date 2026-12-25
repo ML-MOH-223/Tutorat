@@ -135,7 +135,7 @@ export const ProfilePage: React.FC = () => {
                     {displayFirstName} {displayLastName}
                   </h2>
                   <p className="text-[13.5px] text-[#6B7280] mt-0.5">
-                    {displayYearLabel} · {student.degree}
+                    {displayYearLabel}
                   </p>
                 </div>
                 <button

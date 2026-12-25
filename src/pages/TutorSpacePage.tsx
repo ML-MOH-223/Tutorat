@@ -166,6 +166,10 @@ export const TutorSpacePage: React.FC = () => {
       setSlotError("L'heure de fin doit être après l'heure de début.");
       return;
     }
+    if (endsAt.getTime() - startsAt.getTime() > 2 * 60 * 60 * 1000) {
+      setSlotError('Un créneau ne peut pas dépasser 2 heures.');
+      return;
+    }
     if (!slotSubjectId) {
       setSlotError('Choisis une matière.');
       return;
@@ -316,7 +320,10 @@ export const TutorSpacePage: React.FC = () => {
             ) : (
               <div className="space-y-3.5">
                 {incomingBookings.map((b) => {
-                  const isFuture = new Date(b.starts_at).getTime() > Date.now();
+                  const nowMs = Date.now();
+                  const isFuture = new Date(b.starts_at).getTime() > nowMs;
+                  const isCompleted =
+                    b.status === 'confirmed' && new Date(b.ends_at).getTime() <= nowMs;
                   const studentLabel = b.student_nom_initiale
                     ? `${b.student_prenom} ${b.student_nom_initiale}`
                     : b.student_prenom || 'Étudiant';
@@ -347,7 +354,9 @@ export const TutorSpacePage: React.FC = () => {
 
                         <span
                           className={`px-2.5 py-1 rounded-full text-[11.5px] font-bold shrink-0 ${
-                            b.status === 'confirmed'
+                            isCompleted
+                              ? 'bg-[#F3F4F6] text-[#52525B]'
+                              : b.status === 'confirmed'
                               ? 'bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488]'
                               : b.status === 'pending'
                               ? 'bg-[#FFF7ED] border border-[#FED7AA] text-[#D97706]'
@@ -356,7 +365,9 @@ export const TutorSpacePage: React.FC = () => {
                               : 'bg-[#F3F4F6] text-[#6B7280]'
                           }`}
                         >
-                          {b.status === 'confirmed'
+                          {isCompleted
+                            ? 'Terminée'
+                            : b.status === 'confirmed'
                             ? 'Confirmée'
                             : b.status === 'pending'
                             ? 'En attente'

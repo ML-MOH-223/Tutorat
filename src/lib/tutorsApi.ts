@@ -231,6 +231,9 @@ export async function createTutorSlot(params: {
     if (error.message.toLowerCase().includes('chevauche')) {
       return { error: 'Ce créneau chevauche un autre créneau déjà enregistré.' };
     }
+    if (error.message.includes('tutor_slots_max_duration')) {
+      return { error: 'Un créneau ne peut pas dépasser 2 heures.' };
+    }
     if (
       error.message.includes('tutor_slots_subject_must_be_validated') ||
       error.message.includes('row-level security')
