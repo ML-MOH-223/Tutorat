@@ -5,6 +5,7 @@ export interface DbSubject {
   id: string;
   category: SubjectCategoryId;
   name: string;
+  min_tutor_year: 2 | 3;
 }
 
 export interface DbTutorSlot {
@@ -70,7 +71,7 @@ export interface AdminProfileRow {
 export async function fetchSubjects(): Promise<DbSubject[]> {
   const { data, error } = await supabase
     .from('subjects')
-    .select('id, category, name')
+    .select('id, category, name, min_tutor_year')
     .order('category')
     .order('name');
 
@@ -86,7 +87,7 @@ export async function fetchVerifiedTutors(): Promise<DbVerifiedTutor[]> {
       .eq('is_active', true)
       .order('prenom'),
     supabase.from('tutor_subjects').select('tutor_id, subject_id'),
-    supabase.from('subjects').select('id, category, name'),
+    supabase.from('subjects').select('id, category, name, min_tutor_year'),
     supabase
       .from('tutor_slots')
       .select('id, tutor_id, subject_id, starts_at, ends_at, mode, location, is_booked')
@@ -152,7 +153,8 @@ export async function submitTutorApplication(params: {
   if (error) {
     if (error.message.includes('row-level security')) {
       return {
-        error: 'Seuls les étudiants de 2e ou 3e année peuvent demander à devenir tuteur.',
+        error:
+          'Demande refusée : vérifie ton année (les matières de 3e année sont réservées aux tuteurs de 3e année).',
       };
     }
     return { error: error.message };
@@ -175,7 +177,7 @@ export async function fetchMyValidatedSubjects(tutorId: string): Promise<DbSubje
       .from('tutor_subjects')
       .select('subject_id')
       .eq('tutor_id', tutorId),
-    supabase.from('subjects').select('id, category, name').order('name'),
+    supabase.from('subjects').select('id, category, name, min_tutor_year').order('name'),
   ]);
 
   if (linksRes.error || !linksRes.data || subjectsRes.error || !subjectsRes.data) {
@@ -195,7 +197,7 @@ export async function fetchMyTutorSlots(tutorId: string): Promise<DbTutorSlot[]>
       .select('id, tutor_id, subject_id, starts_at, ends_at, mode, location, is_booked')
       .eq('tutor_id', tutorId)
       .order('starts_at', { ascending: true }),
-    supabase.from('subjects').select('id, category, name'),
+    supabase.from('subjects').select('id, category, name, min_tutor_year'),
   ]);
 
   if (slotsRes.error || !slotsRes.data) return [];

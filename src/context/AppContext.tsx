@@ -92,7 +92,8 @@ function mapVerifiedTutorToUi(t: DbVerifiedTutor, index: number): Tutor {
   const firstSlot = t.slots[0];
   const fullName = t.nom_initiale ? `${t.prenom} ${t.nom_initiale}` : t.prenom;
   const initials = `${t.prenom[0] ?? ''}${t.nom_initiale[0] ?? ''}`.toUpperCase() || 'T';
-  const primaryCategory = t.subjects[0]?.category ?? 'maths';
+  const categoryIds = Array.from(new Set(t.subjects.map((s) => s.category)));
+  const primaryCategory = categoryIds[0] ?? 'general';
   const modes = Array.from(
     new Set(t.slots.length > 0 ? t.slots.map((s) => s.mode) : (['campus', 'visio'] as SessionMode[]))
   );
@@ -108,6 +109,7 @@ function mapVerifiedTutorToUi(t: DbVerifiedTutor, index: number): Tutor {
     initials,
     avatarBg: AVATAR_PALETTE[index % AVATAR_PALETTE.length],
     categoryId: primaryCategory,
+    categoryIds,
     subjects: t.subjects.map((s) => s.name),
     rating: Number(t.rating_avg ?? 0),
     reviewsCount: Number(t.reviews_count ?? 0),

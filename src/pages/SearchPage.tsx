@@ -32,8 +32,11 @@ export const SearchPage: React.FC = () => {
   const filteredTutors = useMemo(() => {
     const q = query.trim().toLowerCase();
     return tutors.filter((tutor) => {
-      if (selectedCategory !== 'all' && tutor.categoryId !== selectedCategory) {
-        return false;
+      if (selectedCategory !== 'all') {
+        const matchesCat = tutor.categoryIds
+          ? tutor.categoryIds.includes(selectedCategory)
+          : tutor.categoryId === selectedCategory;
+        if (!matchesCat) return false;
       }
       if (selectedYear !== 'all' && tutor.year !== selectedYear) {
         return false;
@@ -104,7 +107,7 @@ export const SearchPage: React.FC = () => {
           type="text"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Matière, prénom ou notion (ex. Python)..."
+          placeholder="Matière, prénom ou notion (ex. SQL, Réseaux)..."
           className="flex-1 bg-transparent px-3 text-[14px] text-[#111827] placeholder:text-[#71717A] focus:outline-none min-w-0"
         />
         {query && (

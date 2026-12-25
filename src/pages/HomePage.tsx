@@ -91,13 +91,13 @@ export const HomePage: React.FC = () => {
         <h2 id="section-matieres" className="text-[18px] font-extrabold text-[#111827] mb-3.5">
           Matières
         </h2>
-        <div className="grid grid-cols-4 gap-3">
+        <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-5 px-5 pb-1">
           {SUBJECT_CATEGORIES.map((cat) => (
             <button
               key={cat.id}
               type="button"
               onClick={() => navigate(`/recherche?matiere=${cat.id}`)}
-              className="flex flex-col items-center gap-2 group cursor-pointer"
+              className="w-[78px] shrink-0 flex flex-col items-center gap-2 group cursor-pointer"
             >
               <div className="w-full aspect-square rounded-[22px] bg-white border border-[#ECEAE4] shadow-[0_2px_10px_rgba(15,23,42,0.04)] flex items-center justify-center group-hover:scale-[1.03] group-hover:border-[#BFDBFE] transition-all">
                 <SubjectIcon id={cat.id} className="w-12 h-12" />

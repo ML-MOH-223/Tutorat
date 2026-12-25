@@ -1,4 +1,9 @@
-export type SubjectCategoryId = 'maths' | 'info' | 'eco' | 'langues';
+export type SubjectCategoryId =
+  | 'general'
+  | 'tronc_commun'
+  | 'slam'
+  | 'sisr'
+  | 'annee3';
 
 export interface SubjectCategory {
   id: SubjectCategoryId;
@@ -44,6 +49,7 @@ export interface Tutor {
   initials: string;
   avatarBg: string;
   categoryId: SubjectCategoryId;
+  categoryIds?: SubjectCategoryId[];
   subjects: string[];
   rating: number;
   reviewsCount: number;

@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useApp } from '../context/AppContext';
+import { SUBJECT_CATEGORIES } from '../data/mockData';
 import type { SessionMode } from '../types';
 import {
   createTutorSlot,
@@ -586,31 +587,55 @@ export const TutorSpacePage: React.FC = () => {
             </div>
           )}
 
-          <div>
-            <p className="text-[12.5px] font-bold text-[#52525B] mb-2">
+          <div className="space-y-3.5">
+            <p className="text-[12.5px] font-bold text-[#52525B]">
               Choisis tes matières ({selectedSubjectIds.length} sélectionnée
               {selectedSubjectIds.length > 1 ? 's' : ''})
             </p>
-            <div className="flex flex-wrap gap-2">
-              {subjects.map((subj) => {
-                const selected = selectedSubjectIds.includes(subj.id);
-                return (
-                  <button
-                    key={subj.id}
-                    type="button"
-                    onClick={() => toggleSubject(subj.id)}
-                    className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors cursor-pointer inline-flex items-center gap-1.5 ${
-                      selected
-                        ? 'bg-[#2563EB] border-[#2563EB] text-white'
-                        : 'bg-[#F7F6F2] border-[#ECEAE4] text-[#3F3F46]'
-                    }`}
-                  >
-                    {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                    {subj.name}
-                  </button>
-                );
-              })}
-            </div>
+            {SUBJECT_CATEGORIES.map((cat) => {
+              const catSubjects = subjects.filter((s) => s.category === cat.id);
+              if (catSubjects.length === 0) return null;
+              const isLockedForYear2 = cat.id === 'annee3' && profile?.annee === 2;
+
+              return (
+                <div key={cat.id} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[12px] font-extrabold uppercase tracking-wider text-[#6B7280]">
+                      {cat.name}
+                    </p>
+                    {isLockedForYear2 && (
+                      <span className="text-[11px] font-semibold text-[#9CA3AF]">
+                        Réservé aux 3e année
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {catSubjects.map((subj) => {
+                      const selected = selectedSubjectIds.includes(subj.id);
+                      const disabled = (profile?.annee ?? 1) < subj.min_tutor_year;
+                      return (
+                        <button
+                          key={subj.id}
+                          type="button"
+                          disabled={disabled}
+                          onClick={() => !disabled && toggleSubject(subj.id)}
+                          className={`px-3.5 py-1.5 rounded-full text-[13px] font-semibold border transition-colors inline-flex items-center gap-1.5 ${
+                            disabled
+                              ? 'bg-[#F5F4F0] border-[#ECEAE4] text-[#9CA3AF] cursor-not-allowed'
+                              : selected
+                              ? 'bg-[#2563EB] border-[#2563EB] text-white cursor-pointer'
+                              : 'bg-[#F7F6F2] border-[#ECEAE4] text-[#3F3F46] cursor-pointer'
+                          }`}
+                        >
+                          {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          {subj.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div>
