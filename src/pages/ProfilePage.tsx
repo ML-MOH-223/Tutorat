@@ -466,16 +466,17 @@ export const ProfilePage: React.FC = () => {
               <p className="font-bold text-[#111827] mb-1">Données collectées</p>
               <p>
                 Nous enregistrons uniquement les informations nécessaires au service : ton prénom,
-                ton nom, ton adresse e-mail étudiante, ton année d&apos;étude, tes créneaux et
-                séances réservées, ainsi que les avis que tu publies.
+                ton nom, ton adresse e-mail étudiante, ton année d&apos;étude, ta photo de profil
+                (facultative), tes créneaux et séances réservées, ainsi que les avis que tu publies.
               </p>
             </div>
             <div>
               <p className="font-bold text-[#111827] mb-1">Usage de tes données</p>
               <p>
                 Ces données servent exclusivement à organiser les séances de tutorat entre
-                promotions et à afficher les tuteurs validés (sans jamais publier ton e-mail ni
-                ton nom complet). Elles ne sont ni vendues ni partagées à des tiers.
+                promotions et à afficher les tuteurs validés (avec leur photo de profil si
+                renseignée, sans jamais publier ton e-mail ni ton nom complet). Elles ne sont ni
+                vendues ni partagées à des tiers.
               </p>
             </div>
             <div>
