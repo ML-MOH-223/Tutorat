@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -7,19 +7,51 @@ import {
   Clock,
   Heart,
   MapPin,
-  MessageCircle,
   Star,
+  Trash2,
   Video,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { useAuth } from '../context/AuthContext';
+import { adminDeleteReview, fetchTutorReviews } from '../lib/reviewsApi';
+import type { Review } from '../types';
 import { Avatar } from '../components/common/Avatar';
 
 export const TutorProfilePage: React.FC = () => {
   const { tutorId } = useParams();
   const navigate = useNavigate();
-  const { tutors, followedTutorIds, toggleFollowTutor } = useApp();
+  const { profile } = useAuth();
+  const { tutors, followedTutorIds, toggleFollowTutor, refreshTutors, refreshSessions, showToast } =
+    useApp();
 
   const tutor = tutors.find((t) => t.id === tutorId);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loadingReviews, setLoadingReviews] = useState(true);
+  const [deletingReviewId, setDeletingReviewId] = useState<string | null>(null);
+
+  const loadReviews = useCallback(async () => {
+    if (!tutorId) return;
+    setLoadingReviews(true);
+    const rows = await fetchTutorReviews(tutorId);
+    setReviews(rows);
+    setLoadingReviews(false);
+  }, [tutorId]);
+
+  useEffect(() => {
+    void loadReviews();
+  }, [loadReviews]);
+
+  const handleAdminDeleteReview = async (reviewId: string) => {
+    setDeletingReviewId(reviewId);
+    const res = await adminDeleteReview(reviewId);
+    setDeletingReviewId(null);
+    if (res.error) {
+      showToast(res.error);
+      return;
+    }
+    showToast('Avis supprimé et moyenne recalculée');
+    await Promise.all([loadReviews(), refreshTutors(), refreshSessions()]);
+  };
 
   if (!tutor) {
     return (
@@ -95,10 +127,12 @@ export const TutorProfilePage: React.FC = () => {
               <div className="flex items-center justify-center gap-1">
                 <Star className="w-4 h-4 text-[#F97316] fill-[#F97316]" />
                 <span className="text-[17px] font-extrabold text-[#111827]">
-                  {tutor.rating.toFixed(1)}
+                  {tutor.reviewsCount > 0 ? tutor.rating.toFixed(1) : '—'}
                 </span>
               </div>
-              <p className="text-[11.5px] text-[#6B7280] mt-0.5">{tutor.reviewsCount} avis</p>
+              <p className="text-[11.5px] text-[#6B7280] mt-0.5">
+                {tutor.reviewsCount} avis
+              </p>
             </div>
             <div className="rounded-2xl bg-[#F4F8FF] py-3 px-2 text-center">
               <p className="text-[17px] font-extrabold text-[#111827]">
@@ -140,82 +174,114 @@ export const TutorProfilePage: React.FC = () => {
         {/* Next available slots */}
         <section className="space-y-3">
           <h2 className="text-[17px] font-extrabold text-[#111827]">Prochains créneaux</h2>
-          <div className="space-y-2.5">
-            {tutor.availableSlots.map((slot) => (
-              <button
-                key={slot.id}
-                type="button"
-                onClick={() => navigate(`/reserver/${tutor.id}?slot=${slot.id}`)}
-                className="w-full bg-white rounded-[20px] p-3.5 border border-[#ECEAE4] hover:border-[#2563EB] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-[14px] font-bold text-[#111827]">
-                    <Calendar className="w-4 h-4 text-[#2563EB]" />
-                    <span>{slot.dayLabel}</span>
+          {tutor.availableSlots.length === 0 ? (
+            <div className="bg-white rounded-[20px] p-5 border border-[#ECEAE4] text-center text-[13.5px] text-[#6B7280]">
+              Aucun créneau disponible pour le moment
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {tutor.availableSlots.map((slot) => (
+                <button
+                  key={slot.id}
+                  type="button"
+                  onClick={() => navigate(`/reserver/${tutor.id}?slot=${slot.id}`)}
+                  className="w-full bg-white rounded-[20px] p-3.5 border border-[#ECEAE4] hover:border-[#2563EB] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+                >
+                  <div className="space-y-1">
+                    {slot.subjectName && (
+                      <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[11.5px] font-bold">
+                        {slot.subjectName}
+                      </span>
+                    )}
+                    <div className="flex items-center gap-2 text-[14px] font-bold text-[#111827]">
+                      <Calendar className="w-4 h-4 text-[#2563EB]" />
+                      <span>{slot.dayLabel}</span>
+                    </div>
+                    <div className="flex items-center gap-3 text-[12.5px] text-[#6B7280]">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="w-3.5 h-3.5" />
+                        {slot.time} – {slot.endTime}
+                      </span>
+                      <span>· {slot.mode === 'visio' ? 'Visio' : 'Campus'}</span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3 text-[12.5px] text-[#6B7280]">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      {slot.time} – {slot.endTime}
-                    </span>
-                    <span>· {slot.mode === 'visio' ? 'Visio' : 'Campus'}</span>
-                  </div>
-                </div>
-                <span className="px-3.5 py-1.5 rounded-full bg-[#FFF7ED] text-[#EA580C] text-[12.5px] font-bold shrink-0">
-                  Choisir
-                </span>
-              </button>
-            ))}
-          </div>
+                  <span className="px-3.5 py-1.5 rounded-full bg-[#FFF7ED] text-[#EA580C] text-[12.5px] font-bold shrink-0">
+                    Choisir
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* Reviews */}
         <section className="space-y-3">
           <h2 className="text-[17px] font-extrabold text-[#111827]">
-            Avis d&apos;étudiants ({tutor.reviews.length})
+            Avis d&apos;étudiants ({reviews.length})
           </h2>
-          <div className="space-y-3">
-            {tutor.reviews.map((rev) => (
-              <article
-                key={rev.id}
-                className="bg-white rounded-[22px] p-4 border border-[#ECEAE4] space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[14px] font-bold text-[#111827]">{rev.authorName}</p>
-                    <p className="text-[12px] text-[#6B7280]">
-                      {rev.authorYear} · {rev.subject}
-                    </p>
+          {loadingReviews ? (
+            <div className="bg-white rounded-[22px] p-5 border border-[#ECEAE4] text-center text-[13.5px] text-[#6B7280]">
+              Chargement des avis...
+            </div>
+          ) : reviews.length === 0 ? (
+            <div className="bg-white rounded-[22px] p-5 border border-[#ECEAE4] text-center text-[13.5px] text-[#6B7280]">
+              Aucun avis publié pour le moment.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {reviews.map((rev) => (
+                <article
+                  key={rev.id}
+                  className="bg-white rounded-[22px] p-4 border border-[#ECEAE4] space-y-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[14px] font-bold text-[#111827]">{rev.authorName}</p>
+                      <p className="text-[12px] text-[#6B7280]">
+                        {rev.authorYear} · {rev.subject}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] text-[12.5px] font-bold text-[#111827]">
+                        <Star className="w-3.5 h-3.5 text-[#F97316] fill-[#F97316]" />
+                        {rev.rating}
+                      </span>
+                      {profile?.role === 'admin' && (
+                        <button
+                          type="button"
+                          disabled={deletingReviewId === rev.id}
+                          onClick={() => handleAdminDeleteReview(rev.id)}
+                          aria-label="Supprimer cet avis (admin)"
+                          title="Supprimer cet avis (admin)"
+                          className="w-7 h-7 rounded-full bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                    </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FFF7ED] text-[12.5px] font-bold text-[#111827]">
-                    <Star className="w-3.5 h-3.5 text-[#F97316] fill-[#F97316]" />
-                    {rev.rating}
-                  </span>
-                </div>
-                <p className="text-[13.5px] text-[#3F3F46] leading-relaxed">{rev.comment}</p>
-                <p className="text-[11.5px] text-[#9CA3AF]">{rev.dateLabel}</p>
-              </article>
-            ))}
-          </div>
+                  {rev.comment && (
+                    <p className="text-[13.5px] text-[#3F3F46] leading-relaxed">{rev.comment}</p>
+                  )}
+                  <p className="text-[11.5px] text-[#9CA3AF]">{rev.dateLabel}</p>
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       </div>
 
       {/* Fixed Bottom Action Bar */}
-      <div className="fixed sm:absolute bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#ECEAE4] px-5 py-3.5 flex items-center gap-3">
-        <button
-          type="button"
-          onClick={() => navigate(`/messages/${tutor.id}`)}
-          className="px-4 py-3 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#111827] text-[14px] font-bold inline-flex items-center gap-2 cursor-pointer"
-        >
-          <MessageCircle className="w-4 h-4" />
-          Message
-        </button>
+      <div className="fixed sm:absolute bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur-md border-t border-[#ECEAE4] px-5 py-3.5">
         <button
           type="button"
           onClick={() => navigate(`/reserver/${tutor.id}`)}
-          className="flex-1 py-3 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[15px] font-bold shadow-sm transition-colors cursor-pointer"
+          disabled={tutor.availableSlots.length === 0}
+          className="w-full py-3 rounded-full bg-[#F97316] hover:bg-[#EA580C] disabled:bg-[#D6D3CD] disabled:cursor-not-allowed text-white text-[15px] font-bold shadow-sm transition-colors cursor-pointer"
         >
-          Réserver un créneau
+          {tutor.availableSlots.length > 0
+            ? 'Réserver un créneau'
+            : 'Aucun créneau disponible'}
         </button>
       </div>
     </div>

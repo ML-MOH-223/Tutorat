@@ -29,6 +29,7 @@ export const SessionsPage: React.FC = () => {
   const [sessionToReview, setSessionToReview] = useState<Session | null>(null);
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
+  const [submittingReview, setSubmittingReview] = useState(false);
 
   const upcomingSessions = useMemo(
     () =>
@@ -59,10 +60,13 @@ export const SessionsPage: React.FC = () => {
 
   const nextSession = upcomingSessions[0];
 
-  const handleConfirmReview = (e: React.FormEvent) => {
+  const handleConfirmReview = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!sessionToReview) return;
-    addReviewForSession(sessionToReview.id, reviewRating, reviewComment);
+    setSubmittingReview(true);
+    const res = await addReviewForSession(sessionToReview.id, reviewRating, reviewComment);
+    setSubmittingReview(false);
+    if (res.error) return;
     setSessionToReview(null);
     setReviewRating(5);
     setReviewComment('');
@@ -341,7 +345,25 @@ export const SessionsPage: React.FC = () => {
                   </span>
                 </div>
 
-                <div className="border-t border-[#F1EFEA] mt-4 pt-3.5">
+                <div
+                  className={`border-t border-[#F1EFEA] mt-4 pt-3.5 ${
+                    session.status === 'completed' ? 'grid grid-cols-2 gap-2.5' : ''
+                  }`}
+                >
+                  {session.status === 'completed' &&
+                    (session.hasReview ? (
+                      <div className="py-2.5 rounded-full bg-[#F5F4F0] text-[#0D9488] text-[13px] font-semibold text-center">
+                        Avis publié ✓
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setSessionToReview(session)}
+                        className="py-2.5 rounded-full bg-[#FFF7ED] hover:bg-[#FFEDD5] text-[#EA580C] text-[13px] font-bold transition-colors cursor-pointer"
+                      >
+                        Laisser un avis
+                      </button>
+                    ))}
                   <button
                     type="button"
                     onClick={() => navigate(`/reserver/${session.tutorId}`)}
@@ -456,9 +478,10 @@ export const SessionsPage: React.FC = () => {
 
             <button
               type="submit"
-              className="w-full py-3 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-bold cursor-pointer"
+              disabled={submittingReview}
+              className="w-full py-3 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] disabled:opacity-60 text-white text-[14px] font-bold cursor-pointer"
             >
-              Publier mon avis
+              {submittingReview ? 'Publication...' : 'Publier mon avis'}
             </button>
           </form>
         </div>

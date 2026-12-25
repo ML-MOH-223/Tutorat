@@ -27,6 +27,8 @@ export interface DbVerifiedTutor {
   bio: string;
   campus_room: string;
   is_active: boolean;
+  rating_avg: number;
+  reviews_count: number;
   subjects: DbSubject[];
   slots: DbTutorSlot[];
 }
@@ -80,7 +82,7 @@ export async function fetchVerifiedTutors(): Promise<DbVerifiedTutor[]> {
   const [tutorsRes, linksRes, subjectsRes, slotsRes] = await Promise.all([
     supabase
       .from('tutor_profiles')
-      .select('id, prenom, nom_initiale, annee, bio, campus_room, is_active')
+      .select('id, prenom, nom_initiale, annee, bio, campus_room, is_active, rating_avg, reviews_count')
       .eq('is_active', true)
       .order('prenom'),
     supabase.from('tutor_subjects').select('tutor_id, subject_id'),

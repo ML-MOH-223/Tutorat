@@ -45,7 +45,7 @@ export const TutorCard: React.FC<TutorCardProps> = ({ tutor }) => {
             <div className="flex items-center gap-1 shrink-0 pt-0.5">
               <Star className="w-4 h-4 text-[#F97316] fill-[#F97316]" />
               <span className="text-[14px] font-bold text-[#111827]">
-                {tutor.rating.toFixed(1)}
+                {tutor.reviewsCount > 0 ? tutor.rating.toFixed(1) : '—'}
               </span>
               <span className="text-[13px] text-[#6B7280]">({tutor.reviewsCount})</span>
             </div>

@@ -6,7 +6,6 @@ import {
   INITIAL_PREFERENCES,
   INITIAL_STUDENT,
   INITIAL_TUTOR_REQUESTS,
-  INITIAL_USER_REVIEWS,
 } from '../data/mockData';
 import {
   fetchVerifiedTutors,
@@ -22,6 +21,7 @@ import {
   formatBookingDuration,
   type DbBooking,
 } from '../lib/bookingsApi';
+import { createBookingReview, fetchMyReviews } from '../lib/reviewsApi';
 import { useAuth } from './AuthContext';
 import type {
   Message,
@@ -61,7 +61,11 @@ interface AppContextValue {
     note?: string;
   }) => Session;
   cancelSession: (sessionId: string) => Promise<{ error: string | null }>;
-  addReviewForSession: (sessionId: string, rating: number, comment: string) => void;
+  addReviewForSession: (
+    sessionId: string,
+    rating: number,
+    comment: string
+  ) => Promise<{ error: string | null }>;
   userReviews: Review[];
   messages: Message[];
   sendMessage: (tutorId: string, text: string) => void;
@@ -105,8 +109,8 @@ function mapVerifiedTutorToUi(t: DbVerifiedTutor, index: number): Tutor {
     avatarBg: AVATAR_PALETTE[index % AVATAR_PALETTE.length],
     categoryId: primaryCategory,
     subjects: t.subjects.map((s) => s.name),
-    rating: 5.0,
-    reviewsCount: 0,
+    rating: Number(t.rating_avg ?? 0),
+    reviewsCount: Number(t.reviews_count ?? 0),
     nextSlotLabel: firstSlot ? formatSlotShort(firstSlot.starts_at) : 'Aucun créneau libre',
     bio: t.bio || 'Tuteur validé PromoTutor.',
     sessionsCompleted: 0,
@@ -174,6 +178,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [followedTutorIds, setFollowedTutorIds] = useState<string[]>([]);
   const [sessions, setSessions] = useState<Session[]>([]);
   const [sessionsLoading, setSessionsLoading] = useState(true);
+  const [userReviews, setUserReviews] = useState<Review[]>([]);
 
   const refreshTutors = useCallback(async () => {
     if (!session) {
@@ -190,12 +195,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const refreshSessions = useCallback(async () => {
     if (!session?.user) {
       setSessions([]);
+      setUserReviews([]);
       setSessionsLoading(false);
       return;
     }
     setSessionsLoading(true);
-    const rows = await fetchStudentBookings(session.user.id);
-    setSessions(rows.map(mapBookingToSession));
+    const [rows, myReviewsRes] = await Promise.all([
+      fetchStudentBookings(session.user.id),
+      fetchMyReviews(session.user.id),
+    ]);
+    setUserReviews(myReviewsRes.reviews);
+    setSessions(
+      rows.map((b, idx) => ({
+        ...mapBookingToSession(b, idx),
+        hasReview: myReviewsRes.reviewedBookingIds.has(b.id),
+      }))
+    );
     setSessionsLoading(false);
   }, [session?.user]);
 
@@ -203,7 +218,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     void refreshTutors();
     void refreshSessions();
   }, [refreshTutors, refreshSessions]);
-  const [userReviews, setUserReviews] = useState<Review[]>(INITIAL_USER_REVIEWS);
   const [messages, setMessages] = useState<Message[]>(INITIAL_MESSAGES);
   const [preferences, setPreferences] = useState<Preferences>(INITIAL_PREFERENCES);
   const [notifications, setNotifications] = useState<NotificationItem[]>(INITIAL_NOTIFICATIONS);
@@ -280,38 +294,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return { error: null };
   };
 
-  const addReviewForSession = (sessionId: string, rating: number, comment: string) => {
-    const target = sessions.find((s) => s.id === sessionId);
-    if (!target) return;
-
-    const newReview: Review = {
-      id: `urev-${Date.now()}`,
-      tutorId: target.tutorId,
-      tutorName: target.tutorName,
-      authorName: `${student.firstName} ${student.lastName}`,
-      authorYear: student.year,
-      subject: target.subject,
-      rating,
-      comment: comment.trim() || 'Super séance, merci beaucoup !',
-      dateLabel: "Aujourd'hui",
-    };
-
-    setUserReviews((prev) => [newReview, ...prev]);
-    setSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, hasReview: true } : s))
-    );
-    setTutors((prev) =>
-      prev.map((t) =>
-        t.id === target.tutorId
-          ? {
-              ...t,
-              reviewsCount: t.reviewsCount + 1,
-              reviews: [newReview, ...t.reviews],
-            }
-          : t
-      )
-    );
-    showToast('Merci ! Votre avis a été publié');
+  const addReviewForSession = async (
+    sessionId: string,
+    rating: number,
+    comment: string
+  ): Promise<{ error: string | null }> => {
+    const res = await createBookingReview(sessionId, rating, comment);
+    if (res.error) {
+      showToast(res.error);
+      return { error: res.error };
+    }
+    showToast('Merci ! Ton avis a été publié');
+    await Promise.all([refreshSessions(), refreshTutors()]);
+    return { error: null };
   };
 
   const sendMessage = (tutorId: string, text: string) => {
