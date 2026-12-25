@@ -10,20 +10,16 @@ import { SessionsPage } from './pages/SessionsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { TutorProfilePage } from './pages/TutorProfilePage';
 import { BookingPage } from './pages/BookingPage';
-import { MessagesPage } from './pages/MessagesPage';
 import { TutorSpacePage } from './pages/TutorSpacePage';
 import { AdminTutorsPage } from './pages/AdminTutorsPage';
-import { NotificationsPage } from './pages/NotificationsPage';
 
 const AppRoutes: React.FC = () => {
   const location = useLocation();
   const hideBottomNav =
     location.pathname.startsWith('/tuteur/') ||
     location.pathname.startsWith('/reserver/') ||
-    location.pathname.startsWith('/messages/') ||
     location.pathname.startsWith('/espace-tuteur') ||
-    location.pathname.startsWith('/admin') ||
-    location.pathname.startsWith('/notifications');
+    location.pathname.startsWith('/admin');
 
   return (
     <MobileShell hideBottomNav={hideBottomNav}>
@@ -34,10 +30,8 @@ const AppRoutes: React.FC = () => {
         <Route path="/profil" element={<ProfilePage />} />
         <Route path="/tuteur/:tutorId" element={<TutorProfilePage />} />
         <Route path="/reserver/:tutorId" element={<BookingPage />} />
-        <Route path="/messages/:tutorId" element={<MessagesPage />} />
         <Route path="/espace-tuteur" element={<TutorSpacePage />} />
         <Route path="/admin" element={<AdminTutorsPage />} />
-        <Route path="/notifications" element={<NotificationsPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </MobileShell>

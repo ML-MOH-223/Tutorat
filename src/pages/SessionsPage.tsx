@@ -247,20 +247,13 @@ export const SessionsPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="border-t border-[#F1EFEA] mt-4 pt-3.5 grid grid-cols-2 gap-2.5">
+                <div className="border-t border-[#F1EFEA] mt-4 pt-3.5">
                   <button
                     type="button"
                     onClick={() => setSessionToCancel(session)}
-                    className="py-2.5 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#3F3F46] text-[13.5px] font-semibold transition-colors cursor-pointer"
+                    className="w-full py-2.5 rounded-full bg-[#F5F4F0] hover:bg-[#EAE8E1] text-[#3F3F46] text-[13.5px] font-semibold transition-colors cursor-pointer"
                   >
-                    Annuler
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/messages/${session.tutorId}`)}
-                    className="py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[13.5px] font-bold transition-colors cursor-pointer"
-                  >
-                    Envoyer un message
+                    Annuler la séance
                   </button>
                 </div>
               </article>

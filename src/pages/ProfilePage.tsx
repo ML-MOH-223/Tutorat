@@ -1,9 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlarmClock,
   BadgeCheck,
-  Bell,
   CalendarCheck,
   ChevronRight,
   FileText,
@@ -14,8 +12,6 @@ import {
   Settings,
   ShieldCheck,
   Star,
-  UserCheck,
-  Users,
   X,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -25,7 +21,6 @@ import { Avatar } from '../components/common/Avatar';
 type ActiveModal =
   | null
   | 'edit'
-  | 'followed'
   | 'reviews'
   | 'help'
   | 'terms'
@@ -35,12 +30,8 @@ export const ProfilePage: React.FC = () => {
   const navigate = useNavigate();
   const {
     student,
-    tutors,
-    followedTutorIds,
     sessions,
     userReviews,
-    preferences,
-    togglePreference,
     showToast,
   } = useApp();
   const { profile, user, signOut, updateProfile } = useAuth();
@@ -80,12 +71,6 @@ export const ProfilePage: React.FC = () => {
           .toFixed(1)
           .replace('.', ',')
       : '—';
-
-  const followedTutors = tutors.filter((t) => followedTutorIds.includes(t.id));
-  const followedNamesSummary =
-    followedTutors.length > 0
-      ? followedTutors.map((t) => t.firstName).join(', ')
-      : 'Aucun tuteur suivi';
 
   const openEditModal = () => {
     setEditFirstName(displayFirstName);
@@ -183,21 +168,14 @@ export const ProfilePage: React.FC = () => {
             <span className="truncate">{displayEmail}</span>
           </div>
 
-          {/* 3 KPI tiles */}
-          <div className="grid grid-cols-3 gap-2.5">
+          {/* 2 real KPI tiles */}
+          <div className="grid grid-cols-2 gap-2.5">
             <div className="rounded-2xl bg-[#F4F8FF] py-3.5 px-2 text-center">
               <CalendarCheck className="w-4 h-4 text-[#2563EB] mx-auto" />
               <p className="text-[20px] font-extrabold text-[#111827] mt-1 leading-none">
                 {totalSessions}
               </p>
               <p className="text-[12px] text-[#6B7280] mt-1">séances</p>
-            </div>
-            <div className="rounded-2xl bg-[#F4F8FF] py-3.5 px-2 text-center">
-              <UserCheck className="w-4 h-4 text-[#2563EB] mx-auto" />
-              <p className="text-[20px] font-extrabold text-[#111827] mt-1 leading-none">
-                {followedTutors.length}
-              </p>
-              <p className="text-[12px] text-[#6B7280] mt-1">tuteurs</p>
             </div>
             <div className="rounded-2xl bg-[#F4F8FF] py-3.5 px-2 text-center">
               <Star className="w-4 h-4 text-[#2563EB] mx-auto" />
@@ -237,21 +215,6 @@ export const ProfilePage: React.FC = () => {
 
           <button
             type="button"
-            onClick={() => setModal('followed')}
-            className="w-full flex items-center gap-3.5 p-4 text-left hover:bg-[#FAF9F5] transition-colors cursor-pointer"
-          >
-            <div className="w-10 h-10 rounded-full bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-[15px] font-bold text-[#111827]">Mes tuteurs suivis</p>
-              <p className="text-[13px] text-[#6B7280] truncate">{followedNamesSummary}</p>
-            </div>
-            <ChevronRight className="w-5 h-5 text-[#9CA3AF] shrink-0" />
-          </button>
-
-          <button
-            type="button"
             onClick={() => setModal('reviews')}
             className="w-full flex items-center gap-3.5 p-4 text-left hover:bg-[#FAF9F5] transition-colors cursor-pointer"
           >
@@ -266,34 +229,6 @@ export const ProfilePage: React.FC = () => {
             </div>
             <ChevronRight className="w-5 h-5 text-[#9CA3AF] shrink-0" />
           </button>
-        </div>
-      </section>
-
-      {/* Préférences */}
-      <section className="space-y-2.5">
-        <h2 className="text-[17px] font-extrabold text-[#111827]">Préférences</h2>
-        <div className="bg-white rounded-[24px] border border-[#ECEAE4] divide-y divide-[#F1EFEA] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-          <ToggleRow
-            icon={<Bell className="w-5 h-5 text-[#0D9488]" />}
-            title="Notifications"
-            subtitle="Rappels de séance et réponses des tuteurs"
-            checked={preferences.notifications}
-            onChange={() => togglePreference('notifications')}
-          />
-          <ToggleRow
-            icon={<AlarmClock className="w-5 h-5 text-[#0D9488]" />}
-            title="Rappels 1 h avant"
-            subtitle="Une alerte avant chaque séance"
-            checked={preferences.reminderOneHour}
-            onChange={() => togglePreference('reminderOneHour')}
-          />
-          <ToggleRow
-            icon={<Mail className="w-5 h-5 text-[#0D9488]" />}
-            title="Messages des tuteurs"
-            subtitle="Recevoir un e-mail quand un tuteur répond"
-            checked={preferences.tutorEmailMessages}
-            onChange={() => togglePreference('tutorEmailMessages')}
-          />
         </div>
       </section>
 
@@ -433,59 +368,31 @@ export const ProfilePage: React.FC = () => {
         </ModalWrapper>
       )}
 
-      {modal === 'followed' && (
-        <ModalWrapper title="Mes tuteurs suivis" onClose={() => setModal(null)}>
-          <div className="space-y-3 max-h-[55vh] overflow-y-auto">
-            {followedTutors.map((t) => (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => {
-                  setModal(null);
-                  navigate(`/tuteur/${t.id}`);
-                }}
-                className="w-full flex items-center gap-3 p-3 rounded-2xl bg-[#F7F6F2] hover:bg-[#EFECE6] text-left cursor-pointer"
-              >
-                <Avatar
-                  src={t.avatar}
-                  alt={t.fullName}
-                  initials={t.initials}
-                  bg={t.avatarBg}
-                  size="sm"
-                  rounded="full"
-                />
-                <div className="flex-1 min-w-0">
-                  <p className="text-[14px] font-bold text-[#111827]">{t.fullName}</p>
-                  <p className="text-[12px] text-[#6B7280] truncate">
-                    {t.year} · {t.subjects.join(', ')}
-                  </p>
-                </div>
-                <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
-              </button>
-            ))}
-          </div>
-        </ModalWrapper>
-      )}
-
       {modal === 'reviews' && (
         <ModalWrapper title="Mes avis publiés" onClose={() => setModal(null)}>
-          <div className="space-y-3 max-h-[55vh] overflow-y-auto">
-            {userReviews.map((rev) => (
-              <div key={rev.id} className="p-3.5 rounded-2xl bg-[#F7F6F2] space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[14px] font-bold text-[#111827]">
-                    {rev.tutorName} · {rev.subject}
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#111827]">
-                    <Star className="w-3.5 h-3.5 text-[#F97316] fill-[#F97316]" />
-                    {rev.rating}
-                  </span>
+          {userReviews.length === 0 ? (
+            <p className="text-[14px] text-[#6B7280] text-center py-4">
+              Tu n&apos;as pas encore publié d&apos;avis.
+            </p>
+          ) : (
+            <div className="space-y-3 max-h-[55vh] overflow-y-auto">
+              {userReviews.map((rev) => (
+                <div key={rev.id} className="p-3.5 rounded-2xl bg-[#F7F6F2] space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-[14px] font-bold text-[#111827]">
+                      {rev.tutorName} · {rev.subject}
+                    </p>
+                    <span className="inline-flex items-center gap-1 text-[13px] font-bold text-[#111827]">
+                      <Star className="w-3.5 h-3.5 text-[#F97316] fill-[#F97316]" />
+                      {rev.rating}
+                    </span>
+                  </div>
+                  {rev.comment && <p className="text-[13px] text-[#52525B]">{rev.comment}</p>}
+                  <p className="text-[11px] text-[#9CA3AF]">{rev.dateLabel}</p>
                 </div>
-                <p className="text-[13px] text-[#52525B]">{rev.comment}</p>
-                <p className="text-[11px] text-[#9CA3AF]">{rev.dateLabel}</p>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </ModalWrapper>
       )}
 
@@ -493,13 +400,17 @@ export const ProfilePage: React.FC = () => {
         <ModalWrapper title="Aide et contact" onClose={() => setModal(null)}>
           <div className="space-y-3 text-[14px] text-[#52525B]">
             <p>
-              Une question sur une séance, une salle ou le tutorat entre promos ? Notre équipe
-              étudiante répond sous 24 h.
+              Une question sur une séance, une erreur d&apos;année d&apos;étude ou la validation
+              tuteur ? Contacte l&apos;administrateur PromoTutor :
             </p>
-            <div className="p-3.5 rounded-2xl bg-[#F7F6F2] text-[13px] space-y-1">
-              <p className="font-bold text-[#111827]">Support PromoTutor</p>
-              <p>support@promotutor.etu-lyon2.fr</p>
-              <p>Bureau des étudiants · Bâtiment A, RDC</p>
+            <div className="p-3.5 rounded-2xl bg-[#F7F6F2] text-[13.5px] space-y-1">
+              <p className="font-bold text-[#111827]">Support PromoTutor · MediaSchool</p>
+              <a
+                href="mailto:mamadou.traore@mediaschool.me"
+                className="text-[#2563EB] font-semibold hover:underline break-all"
+              >
+                mamadou.traore@mediaschool.me
+              </a>
             </div>
           </div>
         </ModalWrapper>
@@ -507,19 +418,41 @@ export const ProfilePage: React.FC = () => {
 
       {modal === 'terms' && (
         <ModalWrapper title="Conditions d'utilisation" onClose={() => setModal(null)}>
-          <div className="space-y-2.5 text-[13.5px] text-[#52525B] max-h-[50vh] overflow-y-auto">
+          <div className="space-y-3 text-[13.5px] text-[#52525B] max-h-[55vh] overflow-y-auto leading-relaxed">
             <p>
               PromoTutor est une plateforme d&apos;entraide gratuite réservée aux étudiants
-              vérifiés de l&apos;université.
+              disposant d&apos;une adresse <strong>@mediaschool.me</strong>.
             </p>
-            <p>
-              En réservant un créneau, vous vous engagez à prévenir votre tuteur au moins 2 heures
-              à l&apos;avance en cas d&apos;empêchement.
-            </p>
-            <p>
-              Les échanges se déroulent dans le respect et la bienveillance, sur le campus ou en
-              visioconférence.
-            </p>
+            <div>
+              <p className="font-bold text-[#111827] mb-1">Données collectées</p>
+              <p>
+                Nous enregistrons uniquement les informations nécessaires au service : ton prénom,
+                ton nom, ton adresse e-mail étudiante, ton année d&apos;étude, tes créneaux et
+                séances réservées, ainsi que les avis que tu publies.
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-[#111827] mb-1">Usage de tes données</p>
+              <p>
+                Ces données servent exclusivement à organiser les séances de tutorat entre
+                promotions et à afficher les tuteurs validés (sans jamais publier ton e-mail ni
+                ton nom complet). Elles ne sont ni vendues ni partagées à des tiers.
+              </p>
+            </div>
+            <div>
+              <p className="font-bold text-[#111827] mb-1">Demander la suppression</p>
+              <p>
+                Tu peux demander la modification ou la suppression complète de ton compte et de
+                tes données à tout moment en écrivant depuis ton adresse étudiante à{' '}
+                <a
+                  href="mailto:mamadou.traore@mediaschool.me"
+                  className="text-[#2563EB] font-semibold hover:underline"
+                >
+                  mamadou.traore@mediaschool.me
+                </a>
+                .
+              </p>
+            </div>
           </div>
         </ModalWrapper>
       )}
@@ -553,48 +486,6 @@ export const ProfilePage: React.FC = () => {
     </div>
   );
 };
-
-interface ToggleRowProps {
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  checked: boolean;
-  onChange: () => void;
-}
-
-const ToggleRow: React.FC<ToggleRowProps> = ({
-  icon,
-  title,
-  subtitle,
-  checked,
-  onChange,
-}) => (
-  <div className="flex items-center gap-3.5 p-4">
-    <div className="w-10 h-10 rounded-full bg-[#E6F7F5] flex items-center justify-center shrink-0">
-      {icon}
-    </div>
-    <div className="flex-1 min-w-0">
-      <p className="text-[15px] font-bold text-[#111827]">{title}</p>
-      <p className="text-[13px] text-[#6B7280] truncate">{subtitle}</p>
-    </div>
-    <button
-      type="button"
-      role="switch"
-      aria-checked={checked}
-      aria-label={title}
-      onClick={onChange}
-      className={`w-12 h-7 rounded-full p-0.5 transition-colors shrink-0 cursor-pointer ${
-        checked ? 'bg-[#2563EB]' : 'bg-[#D6D3CD]'
-      }`}
-    >
-      <span
-        className={`block w-6 h-6 rounded-full bg-white shadow-xs transition-transform ${
-          checked ? 'translate-x-5' : 'translate-x-0'
-        }`}
-      />
-    </button>
-  </div>
-);
 
 const ModalWrapper: React.FC<{
   title: string;

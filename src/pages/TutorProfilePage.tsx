@@ -5,7 +5,6 @@ import {
   BadgeCheck,
   Calendar,
   Clock,
-  Heart,
   MapPin,
   Star,
   Trash2,
@@ -21,8 +20,7 @@ export const TutorProfilePage: React.FC = () => {
   const { tutorId } = useParams();
   const navigate = useNavigate();
   const { profile } = useAuth();
-  const { tutors, followedTutorIds, toggleFollowTutor, refreshTutors, refreshSessions, showToast } =
-    useApp();
+  const { tutors, refreshTutors, refreshSessions, showToast } = useApp();
 
   const tutor = tutors.find((t) => t.id === tutorId);
   const [reviews, setReviews] = useState<Review[]>([]);
@@ -68,8 +66,6 @@ export const TutorProfilePage: React.FC = () => {
     );
   }
 
-  const isFollowed = followedTutorIds.includes(tutor.id);
-
   return (
     <div className="pb-24">
       {/* Top bar */}
@@ -83,18 +79,7 @@ export const TutorProfilePage: React.FC = () => {
           <ArrowLeft className="w-5 h-5" />
         </button>
         <span className="text-[15px] font-bold text-[#111827]">Profil du tuteur</span>
-        <button
-          type="button"
-          onClick={() => toggleFollowTutor(tutor.id)}
-          aria-label={isFollowed ? 'Retirer des favoris' : 'Ajouter aux favoris'}
-          className={`w-10 h-10 rounded-full border flex items-center justify-center shadow-xs transition-colors cursor-pointer ${
-            isFollowed
-              ? 'bg-[#FFF7ED] border-[#FED7AA] text-[#F97316]'
-              : 'bg-white border-[#ECEAE4] text-[#52525B]'
-          }`}
-        >
-          <Heart className="w-5 h-5" fill={isFollowed ? 'currentColor' : 'none'} />
-        </button>
+        <div className="w-10" aria-hidden="true" />
       </div>
 
       <div className="px-5 space-y-5">
@@ -121,29 +106,17 @@ export const TutorProfilePage: React.FC = () => {
             </div>
           </div>
 
-          {/* 3 Mini KPIs */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl bg-[#F4F8FF] py-3 px-2 text-center">
-              <div className="flex items-center justify-center gap-1">
-                <Star className="w-4 h-4 text-[#F97316] fill-[#F97316]" />
-                <span className="text-[17px] font-extrabold text-[#111827]">
-                  {tutor.reviewsCount > 0 ? tutor.rating.toFixed(1) : '—'}
-                </span>
-              </div>
-              <p className="text-[11.5px] text-[#6B7280] mt-0.5">
-                {tutor.reviewsCount} avis
-              </p>
+          {/* Real rating summary */}
+          <div className="rounded-2xl bg-[#F4F8FF] py-3 px-4 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Star className="w-4 h-4 text-[#F97316] fill-[#F97316]" />
+              <span className="text-[16px] font-extrabold text-[#111827]">
+                {tutor.reviewsCount > 0 ? `${tutor.rating.toFixed(1)} / 5` : 'Nouveau tuteur'}
+              </span>
             </div>
-            <div className="rounded-2xl bg-[#F4F8FF] py-3 px-2 text-center">
-              <p className="text-[17px] font-extrabold text-[#111827]">
-                {tutor.sessionsCompleted}
-              </p>
-              <p className="text-[11.5px] text-[#6B7280] mt-0.5">séances</p>
-            </div>
-            <div className="rounded-2xl bg-[#F4F8FF] py-3 px-2 text-center">
-              <p className="text-[17px] font-extrabold text-[#111827]">{tutor.responseTime}</p>
-              <p className="text-[11.5px] text-[#6B7280] mt-0.5">réponse</p>
-            </div>
+            <span className="text-[12.5px] font-medium text-[#6B7280]">
+              {tutor.reviewsCount} avis
+            </span>
           </div>
 
           <p className="text-[14px] text-[#3F3F46] leading-relaxed">{tutor.bio}</p>
