@@ -83,43 +83,43 @@ export const AdminReviewsPage: React.FC = () => {
       <div className="space-y-6">
         {/* 3 KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-              <Star className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(37,99,235,0.28)]">
+              <Star className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Note moyenne</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Note moyenne</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {avgRating}
                 {avgRating !== '—' && (
-                  <span className="text-[15px] font-semibold text-[#6B7280]">/5</span>
+                  <span className="text-[15px] font-semibold text-[#64748B]">/5</span>
                 )}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#E6F7F5] text-[#0D9488] flex items-center justify-center shrink-0">
-              <MessageSquare className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(13,148,136,0.28)]">
+              <MessageSquare className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Avis publiés</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Avis publiés</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {reviews.length}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0">
-              <AlertTriangle className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(249,115,22,0.28)]">
+              <AlertTriangle className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Notes basses (1–2)</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Notes basses (1–2)</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {lowCount}
               </p>
-              <p className="text-[11.5px] text-[#6B7280] mt-0.5">
+              <p className="text-[11.5px] text-[#64748B] mt-0.5">
                 {fiveStarCount} avis à 5 étoiles
               </p>
             </div>
@@ -155,7 +155,7 @@ export const AdminReviewsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-xl px-3.5 py-2 w-[250px]">
+            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-full px-3.5 py-2 w-full sm:w-[250px]">
               <Search className="w-4 h-4 text-[#9CA3AF] shrink-0" />
               <input
                 type="text"
@@ -183,7 +183,7 @@ export const AdminReviewsPage: React.FC = () => {
         </div>
 
         {/* Reviews Table */}
-        <div className="bg-white rounded-2xl border border-[#ECEAE4] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+        <div className="bg-white rounded-[26px] border border-[#ECEAE4] overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           {loading ? (
             <div className="p-12 text-center text-[14px] text-[#6B7280]">
               Chargement des avis...
@@ -196,8 +196,51 @@ export const AdminReviewsPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+              {/* Mobile cards (no horizontal scroll) */}
+              <div className="md:hidden divide-y divide-[#F1EFEA]">
+                {filtered.map((r) => (
+                  <div key={r.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#111827] text-[14px] truncate">
+                          {r.studentName} → {r.tutorName}
+                        </p>
+                        <p className="text-[12px] text-[#6B7280]">
+                          {r.subjectName} · {r.dateLabel}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busyId === r.id}
+                        onClick={() => setDeleteTarget(r)}
+                        aria-label="Supprimer cet avis"
+                        className="w-8 h-8 rounded-full bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center shrink-0 cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      {[1, 2, 3, 4, 5].map((n) => (
+                        <Star
+                          key={n}
+                          className={`w-3.5 h-3.5 ${
+                            n <= r.rating
+                              ? 'text-[#F97316] fill-[#F97316]'
+                              : 'text-[#E5E7EB]'
+                          }`}
+                        />
+                      ))}
+                      <strong className="text-[12px] text-[#111827] ml-1">{r.rating}/5</strong>
+                    </div>
+                    {r.comment && <p className="text-[13px] text-[#52525B]">{r.comment}</p>}
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
                     <th className="py-3.5 px-5">Étudiant</th>
@@ -270,6 +313,7 @@ export const AdminReviewsPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>

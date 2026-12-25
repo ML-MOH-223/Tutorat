@@ -271,17 +271,6 @@ export const TutorSpacePage: React.FC = () => {
         </p>
       </div>
 
-      {profile?.role === 'admin' && (
-        <button
-          type="button"
-          onClick={() => navigate('/admin')}
-          className="w-full py-3 px-4 rounded-2xl bg-[#EFF6FF] border border-[#BFDBFE] text-[#2563EB] text-[13.5px] font-bold flex items-center justify-between cursor-pointer"
-        >
-          <span>Ouvrir l&apos;administration (valider les tuteurs)</span>
-          <ShieldCheck className="w-4 h-4 shrink-0" />
-        </button>
-      )}
-
       {loading ? (
         <div className="bg-white rounded-[24px] p-8 border border-[#ECEAE4] text-center text-[14px] text-[#6B7280]">
           Chargement...

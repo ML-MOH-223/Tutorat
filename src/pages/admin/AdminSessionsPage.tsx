@@ -52,7 +52,7 @@ export const AdminSessionsPage: React.FC = () => {
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-xl px-3.5 py-2 w-[240px]">
+            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-full px-3.5 py-2 w-full sm:w-[240px]">
               <Search className="w-4 h-4 text-[#9CA3AF] shrink-0" />
               <input
                 type="text"
@@ -92,7 +92,7 @@ export const AdminSessionsPage: React.FC = () => {
         </div>
 
         {/* Sessions Table */}
-        <div className="bg-white rounded-2xl border border-[#ECEAE4] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+        <div className="bg-white rounded-[26px] border border-[#ECEAE4] overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           {loading ? (
             <div className="p-12 text-center text-[14px] text-[#6B7280]">
               Chargement des séances...
@@ -105,8 +105,41 @@ export const AdminSessionsPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+              {/* Mobile cards (no horizontal scroll) */}
+              <div className="md:hidden divide-y divide-[#F1EFEA]">
+                {filtered.map((s) => (
+                  <div key={s.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FFF7ED] text-[#C2410C] text-[11.5px] font-bold">
+                          {s.subjectName}
+                        </span>
+                        <p className="text-[14px] font-extrabold text-[#111827] mt-1">
+                          {s.shortDateLabel} · {s.timeLabel} ({s.durationLabel})
+                        </p>
+                      </div>
+                      <SessionStatusBadge status={s.displayStatus} />
+                    </div>
+                    <p className="text-[13px] text-[#3F3F46]">
+                      <strong>{s.studentName}</strong> ({s.studentYearLabel}) avec{' '}
+                      <strong>{s.tutorName}</strong>
+                    </p>
+                    <p className="text-[12.5px] text-[#6B7280] inline-flex items-center gap-1.5">
+                      {s.mode === 'visio' ? (
+                        <Video className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                      ) : (
+                        <MapPin className="w-3.5 h-3.5 text-[#9CA3AF]" />
+                      )}
+                      {s.mode === 'visio' ? `Visio · ${s.location}` : `Présentiel · ${s.location}`}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
                     <th className="py-3.5 px-5">Date</th>
@@ -170,6 +203,7 @@ export const AdminSessionsPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>

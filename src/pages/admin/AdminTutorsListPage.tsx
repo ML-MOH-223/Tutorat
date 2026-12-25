@@ -105,40 +105,40 @@ export const AdminTutorsListPage: React.FC = () => {
       <div className="space-y-6">
         {/* 3 KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#E6F7F5] text-[#0D9488] flex items-center justify-center shrink-0">
-              <UserCheck className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(13,148,136,0.28)]">
+              <UserCheck className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Tuteurs actifs</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Tuteurs actifs</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {activeCount}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0">
-              <PauseCircle className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(249,115,22,0.28)]">
+              <PauseCircle className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Suspendus</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Suspendus</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {suspendedCount}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-              <Star className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(37,99,235,0.28)]">
+              <Star className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Note moyenne</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Note moyenne</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {avgRating}
                 {avgRating !== '—' && (
-                  <span className="text-[15px] font-semibold text-[#6B7280]">/5</span>
+                  <span className="text-[15px] font-semibold text-[#64748B]">/5</span>
                 )}
               </p>
             </div>
@@ -175,7 +175,7 @@ export const AdminTutorsListPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-xl px-3.5 py-2 w-[240px]">
+            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-full px-3.5 py-2 w-full sm:w-[240px]">
               <Search className="w-4 h-4 text-[#9CA3AF] shrink-0" />
               <input
                 type="text"
@@ -202,7 +202,7 @@ export const AdminTutorsListPage: React.FC = () => {
         </div>
 
         {/* Tutors Table */}
-        <div className="bg-white rounded-2xl border border-[#ECEAE4] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+        <div className="bg-white rounded-[26px] border border-[#ECEAE4] overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           {loading ? (
             <div className="p-12 text-center text-[14px] text-[#6B7280]">
               Chargement des tuteurs...
@@ -215,8 +215,104 @@ export const AdminTutorsListPage: React.FC = () => {
               </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+              {/* Mobile cards (no horizontal scroll) */}
+              <div className="md:hidden divide-y divide-[#F1EFEA]">
+                {filtered.map((t) => (
+                  <div key={t.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`w-9 h-9 rounded-full text-[12px] font-extrabold flex items-center justify-center shrink-0 ${
+                            t.isActive
+                              ? 'bg-[#EFF6FF] text-[#2563EB]'
+                              : 'bg-[#F3F4F6] text-[#6B7280]'
+                          }`}
+                        >
+                          {t.initials}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-bold text-[#111827] text-[14px] truncate">
+                            {t.fullName}
+                          </p>
+                          <p className="text-[12px] text-[#6B7280] truncate">
+                            {t.yearLabel} · {t.email}
+                          </p>
+                        </div>
+                      </div>
+                      {t.isActive ? (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F5] text-[#0D9488] text-[11.5px] font-bold shrink-0">
+                          Actif
+                        </span>
+                      ) : (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-[#6B7280] text-[11.5px] font-bold shrink-0">
+                          Suspendu
+                        </span>
+                      )}
+                    </div>
+
+                    {t.subjects.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {t.subjects.slice(0, 3).map((s) => (
+                          <span
+                            key={s}
+                            className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[11.5px] font-semibold"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                        {t.subjects.length > 3 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#F7F6F2] text-[#52525B] text-[11.5px] font-bold">
+                            +{t.subjects.length - 3}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    <div className="flex items-center justify-between gap-2 pt-1">
+                      <div className="flex items-center gap-3 text-[12.5px] text-[#52525B]">
+                        <span className="inline-flex items-center gap-1">
+                          <Star className="w-3.5 h-3.5 text-[#F97316] fill-[#F97316]" />
+                          <strong>
+                            {t.reviewsCount > 0 ? t.ratingAvg.toFixed(1).replace('.', ',') : '—'}
+                          </strong>
+                          <span>({t.reviewsCount})</span>
+                        </span>
+                        <span>· {t.sessionsCount} séance{t.sessionsCount > 1 ? 's' : ''}</span>
+                      </div>
+
+                      {t.isActive ? (
+                        <button
+                          type="button"
+                          disabled={busyId === t.id}
+                          onClick={() => {
+                            setSuspendTarget(t);
+                            setCancelConfirmed(false);
+                          }}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#FFF7ED] border border-[#FED7AA] text-[#C2410C] text-[12px] font-bold cursor-pointer"
+                        >
+                          <PauseCircle className="w-3.5 h-3.5" />
+                          Suspendre
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={busyId === t.id}
+                          onClick={() => void handleReactivate(t)}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-[#E6F7F5] border border-[#99F6E4] text-[#0D9488] text-[12px] font-bold cursor-pointer"
+                        >
+                          <PlayCircle className="w-3.5 h-3.5" />
+                          Réactiver
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
                     <th className="py-3.5 px-5">Tuteur</th>
@@ -250,18 +346,29 @@ export const AdminTutorsListPage: React.FC = () => {
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="flex flex-wrap gap-1.5 max-w-[280px]">
+                        <div className="flex items-center gap-1.5 flex-nowrap">
                           {t.subjects.length === 0 ? (
                             <span className="text-[12px] text-[#9CA3AF]">Aucune matière</span>
                           ) : (
-                            t.subjects.map((s) => (
-                              <span
-                                key={s}
-                                className="px-2.5 py-0.5 rounded-md bg-[#F5F4F0] text-[#3F3F46] text-[12px] font-medium"
-                              >
-                                {s}
-                              </span>
-                            ))
+                            <>
+                              {t.subjects.slice(0, 2).map((s) => (
+                                <span
+                                  key={s}
+                                  title={s}
+                                  className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold truncate max-w-[140px]"
+                                >
+                                  {s}
+                                </span>
+                              ))}
+                              {t.subjects.length > 2 && (
+                                <span
+                                  title={t.subjects.slice(2).join(', ')}
+                                  className="px-2 py-0.5 rounded-full bg-[#F7F6F2] border border-[#ECEAE4] text-[#52525B] text-[11.5px] font-bold shrink-0"
+                                >
+                                  +{t.subjects.length - 2}
+                                </span>
+                              )}
+                            </>
                           )}
                         </div>
                       </td>
@@ -319,6 +426,7 @@ export const AdminTutorsListPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>

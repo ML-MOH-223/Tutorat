@@ -31,12 +31,44 @@ export const AdminLoginPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-[#F2F4F7] p-4 sm:p-8 flex items-center justify-center">
-      <div className="w-full max-w-[980px] bg-white rounded-[32px] p-4 sm:p-6 shadow-[0_24px_70px_rgba(15,23,42,0.08)] grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">
-        {/* Left Panel — Vibrant Orange Card */}
-        <div className="hidden md:flex md:col-span-6 relative rounded-[26px] bg-gradient-to-b from-[#FF7A2F] via-[#F97316] to-[#FDBA74] p-9 text-white flex-col justify-between overflow-hidden min-h-[560px]">
-          <div className="relative z-10 space-y-4">
-            <h2 className="text-[32px] font-extrabold leading-[1.18] tracking-tight">
+    <div className="relative min-h-[100dvh] w-full bg-gradient-to-br from-[#DBEAFE] via-[#F7F6F2] to-[#FFEDD5] p-3 sm:p-5 flex items-center justify-center overflow-hidden">
+      {/* Vivid PromoTutor ambient mesh blobs */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-28 -left-28 w-[420px] h-[420px] rounded-full bg-[#2563EB]/25 blur-[90px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-28 -right-28 w-[440px] h-[440px] rounded-full bg-[#F97316]/25 blur-[95px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[560px] h-[560px] rounded-full bg-white/50 blur-[80px]"
+      />
+      {/* Subtle architectural dot pattern */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.45]"
+        style={{
+          backgroundImage: 'radial-gradient(rgba(37, 99, 235, 0.22) 1px, transparent 1px)',
+          backgroundSize: '22px 22px',
+        }}
+      />
+
+      <div className="relative z-10 w-full max-w-[920px] bg-white/95 backdrop-blur-xl rounded-[30px] border border-white shadow-[0_30px_90px_rgba(30,58,138,0.14),0_0_0_1px_rgba(255,255,255,0.8)] p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+        {/* Left Panel — PromoTutor Blue + Orange Accent Card */}
+        <div className="hidden md:flex md:col-span-6 relative rounded-[24px] bg-gradient-to-br from-[#2563EB] via-[#1D4ED8] to-[#1E3A8A] p-7 lg:p-8 text-white flex-col justify-between overflow-hidden">
+          {/* Subtle decorative light orbs inside blue panel */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-16 -right-16 w-56 h-56 rounded-full bg-[#60A5FA]/25 blur-2xl"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 -left-16 w-60 h-60 rounded-full bg-[#F97316]/20 blur-2xl"
+          />
+          <div className="relative z-10 space-y-3">
+            <h2 className="text-[28px] lg:text-[30px] font-extrabold leading-[1.18] tracking-tight">
               Simplifie la gestion avec ton{' '}
               <span className="relative inline-block">
                 tableau de bord.
@@ -48,23 +80,22 @@ export const AdminLoginPage: React.FC = () => {
                 >
                   <path
                     d="M4 10C62 2.5 154 2 216 9.5"
-                    stroke="white"
-                    strokeWidth="3.2"
+                    stroke="#F97316"
+                    strokeWidth="3.5"
                     strokeLinecap="round"
-                    opacity="0.9"
                   />
                 </svg>
               </span>
             </h2>
-            <p className="text-[14px] text-white/90 leading-relaxed max-w-[330px] pt-1">
+            <p className="text-[13.5px] text-white/90 leading-relaxed max-w-[330px] pt-1">
               Valide les tuteurs, suis les séances et gère le catalogue des matières depuis un
               espace clair et sécurisé.
             </p>
           </div>
 
           {/* Warm stylized mentor & student illustration */}
-          <div className="relative z-10 mt-6 flex items-end justify-center">
-            <svg viewBox="0 0 340 215" fill="none" className="w-full max-w-[310px] h-auto" aria-hidden="true">
+          <div className="relative z-10 mt-4 flex items-end justify-center">
+            <svg viewBox="0 0 340 215" fill="none" className="w-full max-w-[260px] h-auto" aria-hidden="true">
               <ellipse cx="170" cy="202" rx="125" ry="12" fill="#FFFFFF" fillOpacity="0.22" />
 
               <g>
@@ -108,35 +139,35 @@ export const AdminLoginPage: React.FC = () => {
         </div>
 
         {/* Right Panel — Centered Clean Form (Admin Login Only, NO public signup) */}
-        <div className="md:col-span-6 px-4 py-8 sm:px-10 sm:py-10 flex flex-col justify-center">
-          <div className="w-full max-w-[360px] mx-auto space-y-6">
+        <div className="md:col-span-6 px-4 py-5 sm:px-8 sm:py-6 flex flex-col justify-center">
+          <div className="w-full max-w-[350px] mx-auto space-y-4">
             {/* Official PromoTutor Logo */}
             <div className="flex justify-center">
               <img
                 src="/logo-promotutor.jpg"
                 alt="PromoTutor"
-                className="w-28 h-28 object-contain"
+                className="w-20 h-20 sm:w-24 sm:h-24 object-contain"
               />
             </div>
 
             {/* Heading */}
             <div className="text-center space-y-1">
-              <h1 className="text-[28px] font-extrabold text-[#111827] tracking-tight">
+              <h1 className="text-[24px] sm:text-[26px] font-extrabold text-[#111827] tracking-tight">
                 Bon retour
               </h1>
-              <p className="text-[13.5px] text-[#6B7280]">
+              <p className="text-[13px] text-[#6B7280]">
                 Connecte-toi à ton espace administrateur
               </p>
             </div>
 
             {errorMsg && (
-              <div className="flex items-start gap-2.5 p-3.5 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[13px] font-medium">
+              <div className="flex items-start gap-2.5 p-3 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[13px] font-medium">
                 <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 <span>{errorMsg}</span>
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3">
               <div>
                 <input
                   type="email"
@@ -145,7 +176,7 @@ export const AdminLoginPage: React.FC = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Adresse e-mail administrateur"
                   autoComplete="email"
-                  className="w-full rounded-2xl bg-[#F4F5F7] border border-transparent px-4 py-3.5 text-[14px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#F97316] focus:ring-3 focus:ring-[#F97316]/15 transition-all"
+                  className="w-full rounded-2xl bg-[#F7F6F2] border border-[#ECEAE4] px-4 py-3 text-[14px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/15 transition-all"
                 />
               </div>
 
@@ -157,7 +188,7 @@ export const AdminLoginPage: React.FC = () => {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Mot de passe"
                   autoComplete="current-password"
-                  className="w-full rounded-2xl bg-[#F4F5F7] border border-transparent px-4 pr-11 py-3.5 text-[14px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#F97316] focus:ring-3 focus:ring-[#F97316]/15 transition-all"
+                  className="w-full rounded-2xl bg-[#F7F6F2] border border-[#ECEAE4] px-4 pr-11 py-3 text-[14px] text-[#111827] placeholder:text-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/15 transition-all"
                 />
                 <button
                   type="button"
@@ -172,21 +203,21 @@ export const AdminLoginPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={submitting}
-                className="w-full py-3.5 rounded-2xl bg-[#F97316] hover:bg-[#EA580C] disabled:opacity-60 text-white text-[15px] font-bold shadow-[0_10px_24px_rgba(249,115,22,0.28)] transition-all cursor-pointer mt-2"
+                className="w-full py-3 rounded-full bg-gradient-to-r from-[#2563EB] to-[#1D4ED8] hover:brightness-105 disabled:opacity-60 text-white text-[14.5px] font-bold shadow-[0_10px_24px_rgba(37,99,235,0.28)] transition-all cursor-pointer mt-1"
               >
                 {submitting ? 'Connexion...' : 'Se connecter'}
               </button>
             </form>
 
-            <p className="text-[12px] text-[#9CA3AF] text-center">
+            <p className="text-[11.5px] text-[#9CA3AF] text-center">
               Accès réservé aux administrateurs · Aucune inscription publique
             </p>
 
-            <div className="text-center pt-1">
+            <div className="text-center">
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#6B7280] hover:text-[#F97316] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#6B7280] hover:text-[#2563EB] transition-colors cursor-pointer"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Retour à l&apos;application étudiante

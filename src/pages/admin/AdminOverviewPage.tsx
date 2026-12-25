@@ -54,36 +54,36 @@ export const AdminOverviewPage: React.FC = () => {
               label="Étudiants inscrits"
               value={data.studentsCount}
               sublabel={`+${data.studentsThisMonth} ce mois`}
-              icon={<Users className="w-5 h-5 text-[#2563EB]" />}
-              iconBg="bg-[#EFF6FF]"
+              icon={<Users className="w-5 h-5 text-white" />}
+              iconBg="bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] shadow-[0_8px_18px_rgba(37,99,235,0.28)]"
             />
             <KpiCard
               label="Tuteurs validés"
               value={data.verifiedTutorsCount}
               sublabel={`+${data.verifiedTutorsThisMonth} ce mois`}
-              icon={<UserCheck className="w-5 h-5 text-[#0D9488]" />}
-              iconBg="bg-[#E6F7F5]"
+              icon={<UserCheck className="w-5 h-5 text-white" />}
+              iconBg="bg-gradient-to-br from-[#10B981] to-[#0D9488] shadow-[0_8px_18px_rgba(13,148,136,0.28)]"
             />
             <KpiCard
               label="Demandes en attente"
               value={data.pendingApplicationsCount}
               sublabel={`${data.pendingOver48hCount} depuis +48 h`}
-              icon={<Clock className="w-5 h-5 text-[#F97316]" />}
-              iconBg="bg-[#FFF7ED]"
+              icon={<Clock className="w-5 h-5 text-white" />}
+              iconBg="bg-gradient-to-br from-[#FB923C] to-[#EA580C] shadow-[0_8px_18px_rgba(249,115,22,0.28)]"
             />
             <KpiCard
               label="Séances à venir"
               value={data.upcomingSessionsCount}
               sublabel={`${data.upcomingNext7DaysCount} sur les 7 prochains jours`}
-              icon={<CalendarDays className="w-5 h-5 text-[#2563EB]" />}
-              iconBg="bg-[#EFF6FF]"
+              icon={<CalendarDays className="w-5 h-5 text-white" />}
+              iconBg="bg-gradient-to-br from-[#6366F1] to-[#2563EB] shadow-[0_8px_18px_rgba(79,70,229,0.28)]"
             />
           </div>
 
           {/* Row 2: Weekly chart + Top subjects */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {/* Séances par semaine */}
-            <section className="bg-white rounded-2xl border border-[#ECEAE4] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+            <section className="bg-white rounded-[26px] border border-[#ECEAE4] p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
               <div className="flex items-start justify-between gap-3 mb-5">
                 <div>
                   <h2 className="text-[16px] font-extrabold text-[#111827]">
@@ -113,7 +113,7 @@ export const AdminOverviewPage: React.FC = () => {
             </section>
 
             {/* Matières les plus demandées */}
-            <section className="bg-white rounded-2xl border border-[#ECEAE4] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+            <section className="bg-white rounded-[26px] border border-[#ECEAE4] p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
               <div className="mb-5">
                 <h2 className="text-[16px] font-extrabold text-[#111827]">
                   Matières les plus demandées
@@ -156,7 +156,7 @@ export const AdminOverviewPage: React.FC = () => {
           {/* Row 3: Status breakdown + Latest pending applications */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Séances par statut */}
-            <section className="lg:col-span-5 bg-white rounded-2xl border border-[#ECEAE4] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+            <section className="lg:col-span-5 bg-white rounded-[26px] border border-[#ECEAE4] p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
               <h2 className="text-[16px] font-extrabold text-[#111827]">Séances par statut</h2>
               <p className="text-[12.5px] text-[#6B7280] mt-0.5">
                 {data.totalBookings} séance{data.totalBookings > 1 ? 's' : ''} au total
@@ -198,7 +198,7 @@ export const AdminOverviewPage: React.FC = () => {
             </section>
 
             {/* Dernières demandes de tuteurs */}
-            <section className="lg:col-span-7 bg-white rounded-2xl border border-[#ECEAE4] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+            <section className="lg:col-span-7 bg-white rounded-[26px] border border-[#ECEAE4] p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
               <div className="flex items-start justify-between gap-3 mb-4">
                 <div>
                   <h2 className="text-[16px] font-extrabold text-[#111827]">
@@ -220,67 +220,102 @@ export const AdminOverviewPage: React.FC = () => {
                   Aucune demande de tuteur en attente pour le moment.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left border-collapse">
-                    <thead>
-                      <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
-                        <th className="pb-2.5 pr-3">Étudiant</th>
-                        <th className="pb-2.5 px-3">Année</th>
-                        <th className="pb-2.5 px-3">Matières proposées</th>
-                        <th className="pb-2.5 px-3">Date</th>
-                        <th className="pb-2.5 pl-3 text-right">Action</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[#F1EFEA] text-[13.5px]">
-                      {data.latestPendingApplications.map((app) => (
-                        <tr key={app.id}>
-                          <td className="py-3 pr-3">
-                            <div className="flex items-center gap-2.5">
-                              <span className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-extrabold flex items-center justify-center shrink-0">
-                                {app.initials}
-                              </span>
-                              <span className="font-bold text-[#111827] whitespace-nowrap">
-                                {app.fullName}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="py-3 px-3 text-[#52525B] whitespace-nowrap">
-                            {app.yearLabel}
-                          </td>
-                          <td className="py-3 px-3">
-                            <div className="flex flex-wrap gap-1">
-                              {app.subjects.slice(0, 2).map((s) => (
-                                <span
-                                  key={s}
-                                  className="px-2 py-0.5 rounded-md bg-[#F5F4F0] text-[#3F3F46] text-[11.5px] font-medium"
-                                >
-                                  {s}
-                                </span>
-                              ))}
-                              {app.subjects.length > 2 && (
-                                <span className="px-2 py-0.5 rounded-md bg-[#F5F4F0] text-[#6B7280] text-[11.5px] font-medium">
-                                  +{app.subjects.length - 2}
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="py-3 px-3 text-[#6B7280] whitespace-nowrap">
-                            {app.createdAtLabel}
-                          </td>
-                          <td className="py-3 pl-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/admin/demandes?id=${app.id}`)}
-                              className="px-3.5 py-1.5 rounded-lg bg-[#F97316] hover:bg-[#EA580C] text-white text-[12.5px] font-bold transition-colors cursor-pointer"
-                            >
-                              Examiner
-                            </button>
-                          </td>
+                <>
+                  {/* Mobile cards (no horizontal scroll) */}
+                  <div className="md:hidden divide-y divide-[#F1EFEA]">
+                    {data.latestPendingApplications.map((app) => (
+                      <div key={app.id} className="py-3.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-extrabold flex items-center justify-center shrink-0">
+                            {app.initials}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#111827] text-[14px] truncate">
+                              {app.fullName}
+                            </p>
+                            <p className="text-[12px] text-[#6B7280] truncate">
+                              {app.yearLabel} · {app.subjects[0] ?? 'Matière'}
+                              {app.subjects.length > 1 ? ` +${app.subjects.length - 1}` : ''}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/admin/demandes?id=${app.id}`)}
+                          className="px-3.5 py-1.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[12px] font-bold shrink-0 cursor-pointer"
+                        >
+                          Examiner
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop table */}
+                  <div className="hidden md:block">
+                    <table className="w-full text-left border-collapse">
+                      <thead>
+                        <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
+                          <th className="pb-2.5 pr-3">Étudiant</th>
+                          <th className="pb-2.5 px-3">Année</th>
+                          <th className="pb-2.5 px-3">Matières proposées</th>
+                          <th className="pb-2.5 px-3">Date</th>
+                          <th className="pb-2.5 pl-3 text-right">Action</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-[#F1EFEA] text-[13.5px]">
+                        {data.latestPendingApplications.map((app) => (
+                          <tr key={app.id}>
+                            <td className="py-3 pr-3">
+                              <div className="flex items-center gap-2.5">
+                                <span className="w-8 h-8 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-extrabold flex items-center justify-center shrink-0">
+                                  {app.initials}
+                                </span>
+                                <span className="font-bold text-[#111827] whitespace-nowrap">
+                                  {app.fullName}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 text-[#52525B] whitespace-nowrap">
+                              {app.yearLabel}
+                            </td>
+                            <td className="py-3 px-3">
+                              <div className="flex items-center gap-1.5 flex-nowrap">
+                                {app.subjects[0] && (
+                                  <span
+                                    title={app.subjects.join(', ')}
+                                    className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold truncate max-w-[155px]"
+                                  >
+                                    {app.subjects[0]}
+                                  </span>
+                                )}
+                                {app.subjects.length > 1 && (
+                                  <span
+                                    title={app.subjects.slice(1).join(', ')}
+                                    className="px-2 py-0.5 rounded-full bg-[#F7F6F2] border border-[#ECEAE4] text-[#52525B] text-[11.5px] font-bold shrink-0"
+                                  >
+                                    +{app.subjects.length - 1}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className="py-3 px-3 text-[#6B7280] whitespace-nowrap">
+                              {app.createdAtLabel}
+                            </td>
+                            <td className="py-3 pl-3 text-right">
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/admin/demandes?id=${app.id}`)}
+                                className="px-3.5 py-1.5 rounded-full bg-[#F97316] hover:bg-[#EA580C] text-white text-[12.5px] font-bold transition-colors cursor-pointer"
+                              >
+                                Examiner
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </section>
           </div>
@@ -297,15 +332,15 @@ const KpiCard: React.FC<{
   icon: React.ReactNode;
   iconBg: string;
 }> = ({ label, value, sublabel, icon, iconBg }) => (
-  <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 shadow-[0_2px_10px_rgba(15,23,42,0.02)] flex flex-col justify-between">
+  <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all flex flex-col justify-between">
     <div className="flex items-start justify-between gap-2">
-      <p className="text-[13.5px] font-medium text-[#52525B]">{label}</p>
-      <div className={`w-10 h-10 rounded-xl ${iconBg} flex items-center justify-center shrink-0`}>
+      <p className="text-[13.5px] font-semibold text-[#64748B]">{label}</p>
+      <div className={`w-11 h-11 rounded-2xl ${iconBg} flex items-center justify-center shrink-0`}>
         {icon}
       </div>
     </div>
-    <p className="text-[32px] font-extrabold text-[#111827] leading-none mt-3">{value}</p>
-    <p className="text-[12.5px] text-[#6B7280] mt-2">{sublabel}</p>
+    <p className="text-[32px] font-extrabold text-[#0F172A] leading-none mt-3">{value}</p>
+    <p className="text-[12.5px] text-[#64748B] mt-2">{sublabel}</p>
   </div>
 );
 

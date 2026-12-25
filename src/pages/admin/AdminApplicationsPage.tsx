@@ -113,7 +113,7 @@ export const AdminApplicationsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-xl px-3.5 py-2 w-[240px]">
+            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-full px-3.5 py-2 w-full sm:w-[240px]">
               <Search className="w-4 h-4 text-[#9CA3AF] shrink-0" />
               <input
                 type="text"
@@ -179,9 +179,65 @@ export const AdminApplicationsPage: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            {/* Left table */}
-            <div className="xl:col-span-8 bg-white rounded-2xl border border-[#ECEAE4] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-              <div className="overflow-x-auto">
+            {/* Left list (cards on mobile, table on md+) */}
+            <div className="xl:col-span-8 bg-white rounded-[26px] border border-[#ECEAE4] overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
+              {/* Mobile cards */}
+              <div className="md:hidden divide-y divide-[#F1EFEA]">
+                {filtered.map((app) => {
+                  const isSelected = selected?.id === app.id;
+                  return (
+                    <button
+                      key={app.id}
+                      type="button"
+                      onClick={() => handleSelect(app.id)}
+                      className={`w-full p-4 text-left space-y-2.5 transition-colors cursor-pointer ${
+                        isSelected ? 'bg-[#EFF6FF]/60' : 'hover:bg-[#FAF9F5]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span
+                            className={`w-9 h-9 rounded-full text-[12px] font-extrabold flex items-center justify-center shrink-0 ${
+                              isSelected
+                                ? 'bg-[#2563EB] text-white'
+                                : 'bg-[#EFF6FF] text-[#2563EB]'
+                            }`}
+                          >
+                            {app.candidate.initials}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#111827] text-[14px] truncate">
+                              {app.candidate.fullName}
+                            </p>
+                            <p className="text-[12px] text-[#6B7280] truncate">
+                              {app.candidate.yearLabel} · {app.createdAtLabel}
+                            </p>
+                          </div>
+                        </div>
+                        <StatusBadge status={app.status} />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {app.subjectNames.slice(0, 2).map((s) => (
+                          <span
+                            key={s}
+                            className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[11.5px] font-semibold"
+                          >
+                            {s}
+                          </span>
+                        ))}
+                        {app.subjectNames.length > 2 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#F7F6F2] text-[#52525B] text-[11.5px] font-bold">
+                            +{app.subjectNames.length - 2}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
@@ -229,18 +285,21 @@ export const AdminApplicationsPage: React.FC = () => {
                             {app.candidate.yearLabel}
                           </td>
                           <td className="py-3.5 px-3">
-                            <div className="flex flex-wrap gap-1 max-w-[240px]">
-                              {app.subjectNames.slice(0, 2).map((s) => (
+                            <div className="flex items-center gap-1.5 flex-nowrap">
+                              {app.subjectNames[0] && (
                                 <span
-                                  key={s}
-                                  className="px-2 py-0.5 rounded-md bg-[#F5F4F0] text-[#3F3F46] text-[11.5px] font-medium"
+                                  title={app.subjectNames.join(', ')}
+                                  className="px-2.5 py-1 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-semibold truncate max-w-[165px]"
                                 >
-                                  {s}
+                                  {app.subjectNames[0]}
                                 </span>
-                              ))}
-                              {app.subjectNames.length > 2 && (
-                                <span className="px-2 py-0.5 rounded-md bg-[#F5F4F0] text-[#6B7280] text-[11.5px]">
-                                  +{app.subjectNames.length - 2}
+                              )}
+                              {app.subjectNames.length > 1 && (
+                                <span
+                                  title={app.subjectNames.slice(1).join(', ')}
+                                  className="px-2 py-1 rounded-full bg-[#F7F6F2] border border-[#ECEAE4] text-[#52525B] text-[11.5px] font-bold shrink-0"
+                                >
+                                  +{app.subjectNames.length - 1}
                                 </span>
                               )}
                             </div>
@@ -264,7 +323,7 @@ export const AdminApplicationsPage: React.FC = () => {
 
             {/* Right Detail Panel */}
             {selected && (
-              <aside className="xl:col-span-4 bg-white rounded-2xl border border-[#ECEAE4] p-6 shadow-[0_2px_10px_rgba(15,23,42,0.02)] space-y-5 sticky top-24">
+              <aside className="xl:col-span-4 bg-white rounded-[26px] border border-[#ECEAE4] p-6 shadow-[0_8px_28px_rgba(15,23,42,0.04)] space-y-5 sticky top-24">
                 <div className="flex items-center gap-3.5">
                   <span className="w-12 h-12 rounded-full bg-[#2563EB] text-white text-[15px] font-extrabold flex items-center justify-center shrink-0">
                     {selected.candidate.initials}

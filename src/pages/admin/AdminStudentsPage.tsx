@@ -183,37 +183,37 @@ export const AdminStudentsPage: React.FC = () => {
       <div className="space-y-6">
         {/* 3 Real KPI Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#EFF6FF] text-[#2563EB] flex items-center justify-center shrink-0">
-              <Users className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#3B82F6] to-[#1D4ED8] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(37,99,235,0.28)]">
+              <Users className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Étudiants inscrits</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Étudiants inscrits</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {students.length}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#FFF7ED] text-[#F97316] flex items-center justify-center shrink-0">
-              <GraduationCap className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#FB923C] to-[#EA580C] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(249,115,22,0.28)]">
+              <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">En 1re année</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">En 1re année</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {year1Count}
               </p>
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
-            <div className="w-12 h-12 rounded-xl bg-[#E6F7F5] text-[#0D9488] flex items-center justify-center shrink-0">
-              <UserCheck className="w-5 h-5" />
+          <div className="bg-white rounded-[26px] border border-[#ECEAE4] p-5 flex items-center gap-4 shadow-[0_8px_26px_rgba(15,23,42,0.04)] hover:-translate-y-0.5 hover:shadow-[0_14px_32px_rgba(15,23,42,0.07)] transition-all">
+            <div className="w-13 h-13 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white flex items-center justify-center shrink-0 shadow-[0_8px_18px_rgba(13,148,136,0.28)]">
+              <UserCheck className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[13px] text-[#6B7280] font-medium">Tuteurs validés</p>
-              <p className="text-[28px] font-extrabold text-[#111827] leading-tight">
+              <p className="text-[13px] text-[#64748B] font-semibold">Tuteurs validés</p>
+              <p className="text-[30px] font-extrabold text-[#0F172A] leading-tight">
                 {tutorsCount}
               </p>
             </div>
@@ -250,7 +250,7 @@ export const AdminStudentsPage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-xl px-3.5 py-2 w-[230px]">
+            <div className="flex items-center gap-2 bg-white border border-[#ECEAE4] rounded-full px-3.5 py-2 w-full sm:w-[230px]">
               <Search className="w-4 h-4 text-[#9CA3AF] shrink-0" />
               <input
                 type="text"
@@ -294,7 +294,7 @@ export const AdminStudentsPage: React.FC = () => {
         </div>
 
         {/* Students Table */}
-        <div className="bg-white rounded-2xl border border-[#ECEAE4] overflow-hidden shadow-[0_2px_10px_rgba(15,23,42,0.02)]">
+        <div className="bg-white rounded-[26px] border border-[#ECEAE4] overflow-hidden shadow-[0_8px_28px_rgba(15,23,42,0.04)]">
           {loading ? (
             <div className="p-12 text-center text-[14px] text-[#6B7280]">
               Chargement des étudiants...
@@ -304,8 +304,64 @@ export const AdminStudentsPage: React.FC = () => {
               Aucun étudiant ne correspond à ta recherche.
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse">
+            <>
+              {/* Mobile cards (no horizontal scroll) */}
+              <div className="md:hidden divide-y divide-[#F1EFEA]">
+                {filtered.map((s) => (
+                  <div key={s.id} className="p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-9 h-9 rounded-full bg-[#EFF6FF] text-[#2563EB] text-[12px] font-extrabold flex items-center justify-center shrink-0">
+                          {s.initials}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="font-bold text-[#111827] text-[14px] truncate">
+                            {s.fullName}
+                          </p>
+                          <p className="text-[12px] text-[#6B7280] truncate">{s.email}</p>
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-0.5 rounded-full bg-[#F7F6F2] border border-[#ECEAE4] text-[#3F3F46] text-[11.5px] font-bold shrink-0">
+                        {s.yearLabel}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-[12px]">
+                        {s.role === 'admin' ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#EFF6FF] text-[#2563EB] font-bold">
+                            Administrateur
+                          </span>
+                        ) : s.tuteurValide ? (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#E6F7F5] text-[#0D9488] font-bold">
+                            Tuteur validé
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-0.5 rounded-full bg-[#F3F4F6] text-[#52525B] font-semibold">
+                            Étudiant
+                          </span>
+                        )}
+                        <span className="text-[#6B7280] font-medium">
+                          {s.sessionsCount} séance{s.sessionsCount > 1 ? 's' : ''}
+                        </span>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => openEdit(s)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F7F6F2] border border-[#ECEAE4] text-[#3F3F46] text-[12px] font-semibold cursor-pointer"
+                      >
+                        <Pencil className="w-3 h-3" />
+                        Corriger
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop table */}
+              <div className="hidden md:block">
+                <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="border-b border-[#F1EFEA] text-[11.5px] font-bold uppercase tracking-wider text-[#9CA3AF]">
                     <th className="py-3.5 px-5">Étudiant</th>
@@ -365,6 +421,7 @@ export const AdminStudentsPage: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            </>
           )}
         </div>
       </div>

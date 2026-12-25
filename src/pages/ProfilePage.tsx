@@ -285,7 +285,7 @@ export const ProfilePage: React.FC = () => {
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <span className="flex-1 text-[15px] font-semibold text-[#2563EB]">
-                Administration · Valider les tuteurs
+                Tableau de bord administration
               </span>
               <ChevronRight className="w-5 h-5 text-[#2563EB] shrink-0" />
             </button>
